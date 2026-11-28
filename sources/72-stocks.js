@@ -43,18 +43,14 @@ function etatStock(a) {
     parJour += v * nbRepas(l); lignes++;
   }));
   const ration = parJour > 0 ? parJour / a.contenance : null;   // unités par jour
-  // d'après les sorties (sacs ouverts) des 60 derniers jours, s'il y en a sur au moins deux semaines
-  const outs = ms.filter(m => m.sens === 'out' && !m.inventaire && m.date > addDays(t, -60) && m.date <= t);
-  let reel = null;
-  if (outs.length >= 2) {
-    const span = diffDays(outs.reduce((x, m) => (m.date < x ? m.date : x), t), t);
-    if (span >= 14) reel = outs.reduce((s, m) => s + (Number(m.qte) || 0), 0) / span;
-  }
+  // d'après les sacs ouverts : droite de tendance (30-logic.js), et ce qui reste du sac entamé
+  const T = tendance(ms.filter(m => m.sens === 'out' && !m.inventaire).map(m => ({ date: m.date, q: m.qte })), t);
+  const reel = T ? T.rate : null, enCours = T ? T.enCours : 0;
   const rythme = ration || reel, src = ration ? 'ration' : reel ? 'reel' : null;
-  const jours = rythme && n > 0 ? n / rythme : rythme ? 0 : null;
+  const jours = rythme && n + enCours > 0 ? (n + enCours) / rythme : rythme ? 0 : null;
   const bas = a.seuil != null && a.seuil !== '' && n <= Number(a.seuil);
   const sev = n <= 0 ? 'danger' : jours != null && jours < 5 ? 'danger' : (jours != null && jours < STOCK_JOURS) || bas ? 'warn' : null;
-  return { n, ration, reel, rythme, src, jours, bas, sev, lignes, horsUnite, parJour };
+  return { n, enCours, ration, reel, rythme, src, jours, bas, sev, lignes, horsUnite, parJour };
 }
 
 function rowArticle(a) {
@@ -96,12 +92,12 @@ VIEWS.stock = p => {
   const e = etatStock(a), ro = sync.readOnly;
   let rythme;
   if (e.src === 'ration') rythme = `${num(e.parJour, 2)} ${a.cu} par jour d'après ${e.lignes} ${pl(e.lignes, 'ligne')} de ration, soit ${num(e.ration, 2)} ${uniteTxt(a, e.ration)} par jour.`;
-  else if (e.src === 'reel') rythme = `${num(e.reel, 2)} ${uniteTxt(a, e.reel)} par jour, d'après les ${uniteTxt(a, 2)} ouverts ces dernières semaines.`;
-  else rythme = a.aliment ? `Aucune ration ne contient « ${esc(a.aliment)} » en ${a.cu === 'L' ? 'litres' : 'kg ou g'}${e.horsUnite ? ` (${e.horsUnite} ${pl(e.horsUnite, 'ligne')} en mesures ou poignées ne se ${pl(e.horsUnite, 'convertit', 'convertissent')} pas)` : ''}. Touche − à chaque ${uniteTxt(a, 1)} ouvert : au bout de deux semaines, le carnet connaîtra ton rythme.`
-    : `Touche − à chaque ${uniteTxt(a, 1)} ouvert : au bout de deux semaines, le carnet connaîtra ton rythme.`;
+  else if (e.src === 'reel') rythme = `${num(e.reel, 2)} ${uniteTxt(a, e.reel)} par jour, d'après la tendance des ${uniteTxt(a, 2)} ouverts ces dernières semaines.`;
+  else rythme = a.aliment ? `Aucune ration ne contient « ${esc(a.aliment)} » en ${a.cu === 'L' ? 'litres' : 'kg ou g'}${e.horsUnite ? ` (${e.horsUnite} ${pl(e.horsUnite, 'ligne')} en mesures ou poignées ne se ${pl(e.horsUnite, 'convertit', 'convertissent')} pas)` : ''}. Touche − à chaque ${uniteTxt(a, 1)} ouvert : après trois ouvertures sur une dizaine de jours, le carnet connaîtra ton rythme.`
+    : `Touche − à chaque ${uniteTxt(a, 1)} ouvert : après trois ouvertures sur une dizaine de jours, le carnet connaîtra ton rythme.`;
   const hero = `<div class="hero"><div class="eyebrow">${esc(stockCat(a.cat).l)}${contenanceTxt(a) ? ' · ' + esc(contenanceTxt(a)) : ''}</div>
     <div><span class="big">${num(e.n, Number.isInteger(e.n) ? 0 : 1)}</span><span class="unit"> ${esc(uniteTxt(a, e.n))} en stock</span></div>
-    ${e.jours != null ? `<div class="row-s">${e.n > 0 ? `Environ ${nJ(Math.floor(e.jours))}, jusqu'au ${dFull(addDays(todayISO(), Math.floor(e.jours)))}` : 'Stock épuisé'}${e.sev ? ` <span class="pill ${e.sev}">${e.sev === 'danger' ? 'À commander' : 'Bientôt'}</span>` : ''}</div>` : ''}
+    ${e.jours != null ? `<div class="row-s">${e.n > 0 ? `Environ ${nJ(Math.floor(e.jours))}, jusqu'au ${dFull(addDays(todayISO(), Math.floor(e.jours)))}` : e.jours > 0 ? `Plus rien d'avance : le ${esc(uniteTxt(a, 1))} entamé tient environ ${nJ(Math.floor(e.jours))}` : 'Stock épuisé'}${e.sev ? ` <span class="pill ${e.sev}">${e.sev === 'danger' ? 'À commander' : 'Bientôt'}</span>` : ''}</div>` : ''}
     ${ro ? '' : `<div class="btnrow"><button type="button" class="btn" data-act="stock-out" data-id="${esc(a.id)}">${ic('minus', 'sm')}Ouvrir 1 ${esc(uniteTxt(a, 1))}</button><button type="button" class="btn primary" data-act="stock-in" data-id="${esc(a.id)}">${ic('plus', 'sm')}Entrée</button></div>`}</div>`;
   const ms = mvtsDe(a.id).sort((x, y) => y.date.localeCompare(x.date) || (y.maj || 0) - (x.maj || 0)).slice(0, 40);
   const rows = ms.map(m => {

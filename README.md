@@ -105,7 +105,7 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 ## Autres stocks et relevé en PDF
 
 - **Autres stocks** (onglet Stock › *Autres stocks*) : granulés, CMV, luzerne, copeaux, paille, produits de soin… Chaque article a son conditionnement (sac de 25 kg, seau de 10 kg…). Touche − à chaque sac ouvert, + à chaque livraison (prix et fournisseur facultatifs), *Recompter* pour corriger le stock.
-- **Durée du stock** : un aliment lié aux rations (en kg, g ou litres) calcule tout seul combien de jours il reste ; sinon, les sacs ouverts sur deux semaines donnent le rythme. L'accueil prévient quand le stock tient moins de 14 jours, passe sous le seuil choisi ou est épuisé.
+- **Durée du stock** : un aliment lié aux rations (en kg, g ou litres) calcule tout seul combien de jours il reste ; sinon, la droite de tendance des sacs ouverts donne le rythme (voir « Prévision du foin »). L'accueil prévient quand le stock tient moins de 14 jours, passe sous le seuil choisi ou est épuisé.
 - Les livraisons avec un prix comptent dans les dépenses de l'onglet Équipe. L'onglet et la rubrique s'appellent « Stock » (foin et autres stocks) ; masquer la rubrique masque les deux.
 - **Relevé de pension en PDF** : bouton *PDF* sur chaque relevé (gérante), et *Imprimer ou enregistrer en PDF* côté propriétaire. Le relevé rappelle qu'il ne tient pas lieu de facture.
 - Base : nouvelle collection `structures/{id}/stocks` (articles et mouvements) : **les règles Firestore sont à recoller**.
@@ -151,6 +151,15 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 - **Rôle « Cavalier »** (invitation, *L'équipe*) : pour un élève. Il ne voit rien du carnet : seulement les cours et concours proposés, et ses inscriptions (accueil et onglet Entraînements).
 - **Notifications dans l'appli** : sur l'accueil et par une pastille sur l'onglet. L'équipe est prévenue des inscriptions et désinscriptions, tout le monde des nouveaux cours et concours. Chacun règle les siennes dans *Réglages* › *Notifications* ; « Aussi sur ce téléphone » affiche une vraie notification tant que l'appli est ouverte (même en arrière-plan). Appli fermée, rien n'arrive : il faudra un serveur (Firebase Blaze).
 - Collections `activites` et `inscriptions` : **règles Firestore à recoller**. Les cavaliers ne lisent que leurs inscriptions ; le nombre de places prises qu'ils voient est tenu à jour par l'appli de l'équipe.
+
+## Prévision du foin (28 novembre 2026)
+
+- **Le rythme suit une droite de tendance.** Une balle entamée n'est pas mangée le jour même : on l'entame quand la précédente est finie. Le jour où une balle sort, ce qui a été mangé jusque-là vaut donc tout ce qui était sorti avant. Le carnet trace la droite qui passe au plus près de ces points sur les 45 derniers jours (les jours récents comptent davantage) : sa pente est le rythme en kg par jour.
+- **La balle au râtelier compte encore.** La droite dit aussi ce qui a été mangé jusqu'à aujourd'hui ; la différence avec ce qui est sorti reste au râtelier et s'ajoute au stock pour le nombre de jours, le besoin et le manque.
+- Avant, le rythme était « kg sortis sur 30 jours ÷ jours », et la balle entamée sortait d'un coup du stock : la prévision plongeait à chaque balle entamée et remontait juste avant la suivante. Sur des simulations (une balle tous les 5 à 10 jours, deux prés décalés, appétit irrégulier), l'écart sur les jours de stock passe d'environ −38 à +17 jours à −8 à +2 jours.
+- **Courbe** dans Stock › Foin › Autonomie : les balles en stock des dernières semaines, puis la prévision en pointillés jusqu'à la fin de la saison de foin, avec le jour où le stock serait vide. Au doigt, le stock du jour pointé.
+- Après un vrai changement (chevaux rentrés au box), la droite met environ trois semaines à suivre ; la ligne « Rations / balles entamées » montre l'écart en attendant.
+- Les autres stocks (sacs ouverts) utilisent la même droite (`tendance()` dans `30-logic.js`).
 
 ## Eau et foin des prés (17 novembre 2026)
 

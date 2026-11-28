@@ -186,31 +186,56 @@ function consoRations() {
   chevaux().forEach(h => (h.ration || []).forEach(l => { if (estFoin(l)) { const q = kgLigne(l); if (q != null) kg += q * nbRepas(l); } }));
   return kg;
 }
-function consoReelle(st) {
-  const t = todayISO();
-  const outs = list('foin').filter(m => m.sens === 'out' && validISO(m.date));
-  if (!outs.length) return null;
-  const first = outs.reduce((a, m) => (m.date < a ? m.date : a), t);
-  const span = Math.min(30, diffDays(first, t));
-  if (span < 14) return null;
-  const from = addDays(t, -span);
-  let kg = 0;
-  outs.forEach(m => { if (m.date > from && m.date <= t) { const x = st.by[m.balle]; kg += (Number(m.nb) || 0) * (x ? x.poidsMoy : 0); } });
-  return kg / span;
+/* Rythme de consommation par droite de tendance (moindres carrés).
+   Une balle (ou un sac) entamée ne se mange pas le jour même : on l'entame quand la précédente est finie.
+   Le jour d'une sortie, ce qui a été mangé jusque-là vaut donc tout ce qui est sorti avant ce jour-là.
+   Ces points (jour, cumul d'avant) s'alignent sur la consommation réelle : la pente de la droite qui passe
+   au plus près (les jours récents comptent davantage) est le rythme par jour, sans les dents de scie d'un calcul « sorties ÷ jours » (trop haut juste
+   après une balle entamée, trop bas juste avant la suivante). La droite dit aussi ce qui a été mangé jusqu'à
+   aujourd'hui : la différence avec ce qui est sorti, c'est ce qui reste au râtelier.
+   sorties : [{ date, q }] (q en kg pour le foin, en sacs pour les autres stocks). */
+const TENDANCE_JOURS = 45;   // fenêtre de la droite (élargie à 90 jours s'il manque des points)
+const TENDANCE_DEMI_VIE = 15;   // jours : un point de 15 jours compte moitié moins qu'aujourd'hui (suit plus vite un changement de ration)
+function tendance(sorties, t = todayISO()) {
+  const parJour = {};
+  sorties.forEach(m => { const q = Number(m.q); if (validISO(m.date) && m.date <= t && q > 0) parJour[m.date] = (parJour[m.date] || 0) + q; });
+  const dates = Object.keys(parJour).sort();
+  let cum = 0;
+  const pts = dates.map(d => { const p = { d, x: diffDays(t, d), y: cum, q: parJour[d] }; cum += parJour[d]; return p; });
+  let w = pts.filter(p => p.x >= -TENDANCE_JOURS);
+  if (w.length < 3) w = pts.filter(p => p.x >= -2 * TENDANCE_JOURS);
+  if (w.length < 3 || w[w.length - 1].x - w[0].x < 10) return null;
+  const k = p => Math.pow(0.5, -p.x / TENDANCE_DEMI_VIE), sk = w.reduce((s, p) => s + k(p), 0);
+  const mx = w.reduce((s, p) => s + k(p) * p.x, 0) / sk, my = w.reduce((s, p) => s + k(p) * p.y, 0) / sk;
+  const sxx = w.reduce((s, p) => s + k(p) * (p.x - mx) ** 2, 0), sxy = w.reduce((s, p) => s + k(p) * (p.x - mx) * (p.y - my), 0);
+  const rate = sxx ? sxy / sxx : 0;
+  if (!(rate > 0)) return null;
+  const mange = my - rate * mx;                       // la droite, aujourd'hui (x = 0)
+  const dern = w[w.length - 1];
+  // au râtelier : entre rien et la dernière sortie entière (au-delà, la balle d'avant est forcément finie)
+  const enCours = Math.max(0, Math.min(dern.q, cum - mange));
+  return { rate, enCours, pts: w, depuis: w[0].d, total: cum };
+}
+function consoReelle(st, t = todayISO()) {
+  const outs = list('foin').filter(m => m.sens === 'out');
+  return tendance(outs.map(m => { const x = st.by[m.balle]; return { date: m.date, q: (Number(m.nb) || 0) * (x ? x.poidsMoy : 0) }; }), t);
 }
 function autonomie() {
   const st = stock(), C = cfg(), t = todayISO();
-  const reel = consoReelle(st), rat = consoRations();
+  const T = consoReelle(st, t), rat = consoRations();
+  const reel = T ? T.rate : null;
   const rate = reel != null && reel > 0 ? reel : (rat > 0 ? rat : null);
   const src = reel != null && reel > 0 ? 'reel' : 'rations';
+  // le foin encore au râtelier (balles entamées pas finies) compte dans ce qu'il reste
+  const enCours = T ? T.enCours : 0, kg = st.kg + enCours;
   let fin = `${t.slice(0, 4)}-${C.finSaison}`;
   if (!validISO(fin) || fin <= t) fin = `${+t.slice(0, 4) + 1}-${C.finSaison}`;
   const joursSaison = diffDays(t, fin);
   return {
-    st, reel, rat, rate, src, finSaison: fin, joursSaison,
-    days: rate ? st.kg / rate : null,
+    st, T, reel, rat, rate, src, finSaison: fin, joursSaison, enCours, kg,
+    days: rate ? kg / rate : null,
     besoin: rate ? rate * joursSaison : null,
-    solde: rate ? st.kg - rate * joursSaison : null
+    solde: rate ? kg - rate * joursSaison : null
   };
 }
 function balleRef(st) {

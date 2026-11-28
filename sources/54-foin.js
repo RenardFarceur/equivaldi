@@ -24,13 +24,15 @@ VIEWS.foin = () => {
       <button type="button" class="stepbtn" data-act="new" data-what="foin" data-balle="${esc(x.b.id)}" data-sens="in" aria-label="Entrée : ${esc(x.b.nom)}">${ic('plus')}</button></div>`).join('')}
     <p class="note" style="margin-top:6px">Touche − à chaque balle entamée : le carnet en déduit ta consommation réelle.</p></div>`;
   if (A.rate) {
-    const jours = Math.floor(A.days), pct = A.besoin ? Math.min(100, Math.round(st.kg / A.besoin * 100)) : 0, ref = balleRef(st);
+    const jours = Math.floor(A.days), pct = A.besoin ? Math.min(100, Math.round(A.kg / A.besoin * 100)) : 0, ref = balleRef(st);
     const solde = A.solde >= 0
       ? `<span class="pill ok">${ic('check')}Excédent ≈ ${num(A.solde / 1000, 1)} t</span>`
       : `<span class="pill danger">Manque ≈ ${num(-A.solde / 1000, 1)} t${ref ? ` · ${Math.ceil(-A.solde / ref.poidsMoy)} ${esc(plWords(ref.b.nom))}` : ''}</span>`;
+    const ratelier = A.enCours >= 5 ? ` En comptant ≈ ${num(A.enCours, 0)} kg encore au râtelier.` : '';
     let card = `<div class="card">
       <div class="pnums"><span class="big">${num(jours, 0)}</span><span class="unit">${pl(jours, 'jour')} · jusqu'au ${dFull(addDays(t, jours))}</span></div>
-      <div class="row-s">À ${num(A.rate, 0)} kg par jour, ${A.src === 'reel' ? 'calculé sur les balles entamées ces 30 derniers jours' : "d'après le foin des rations"}.</div>
+      <div class="row-s">À ${num(A.rate, 0)} kg par jour, ${A.src === 'reel' ? `d'après la tendance des balles entamées depuis le ${fmt(A.T.depuis, { day: 'numeric', month: 'long' })}.${ratelier}` : "d'après le foin des rations."}</div>
+      ${courbeFoin(A)}
       <div class="gauge graze" role="img" aria-label="Le stock couvre ${pct} % du besoin"><i style="width:${pct}%"></i></div>
       <div class="wrap"><span class="small">Besoin jusqu'au ${dShort(A.finSaison)} : <b>${num(A.besoin / 1000, 1)} t</b></span>${solde}</div>`;
     if (A.reel != null && A.rat > 0) {
@@ -53,6 +55,78 @@ VIEWS.foin = () => {
     `<button type="button" class="link" data-act="new" data-what="foin" data-sens="in">${ic('plus', 'sm')}Entrée</button>`);
   return { title: 'Stock', eyebrow: 'Foin et autonomie', html, fab: () => formFoin(null, { sens: 'in' }), fabLabel: 'Entrée de foin' };
 };
+
+/* Courbe du foin : les balles en stock ces dernières semaines (en marches : une balle entamée sort d'un coup),
+   puis la prévision, une droite qui part du stock d'aujourd'hui (râtelier compris) et descend au rythme de la tendance. */
+function courbeFoin(A) {
+  const t = todayISO(), st = A.st, fin = A.finSaison;
+  const mvts = list('foin').filter(m => validISO(m.date) && m.date <= t);
+  if (!mvts.length || !A.rate) return '';
+  const d0 = [addDays(t, -TENDANCE_JOURS), mvts.reduce((a, m) => (m.date < a ? m.date : a), t)].sort()[1];
+  const nPas = diffDays(d0, t);
+  if (nPas < 7) return '';
+  const kgDe = m => (Number(m.nb) || 0) * (st.by[m.balle] ? st.by[m.balle].poidsMoy : 0) * (m.sens === 'in' ? 1 : -1);
+  let kg0 = 0; mvts.forEach(m => { if (m.date < d0) kg0 += kgDe(m); });
+  const parJour = {}; mvts.forEach(m => { if (m.date >= d0) parJour[m.date] = (parJour[m.date] || 0) + kgDe(m); });
+  const pas = []; let k = kg0;
+  for (let i = 0; i <= nPas; i++) { k += parJour[addDays(d0, i)] || 0; pas.push(Math.max(0, Math.round(k))); }
+  const js = diffDays(t, fin), vide = A.kg / A.rate;   // jours avant le râtelier vide
+  const W = 320, H = 144, gx = 38, dx = 10, hy = 24, by = 26, n = nPas + js;
+  const hi = Math.max(1, A.kg, ...pas) * 1.08;
+  const X = i => gx + i / n * (W - gx - dx), Y = v => hy + (1 - v / hi) * (H - hy - by);
+  const marches = pas.map((v, i) => `${i ? `L${X(i).toFixed(1)},${Y(pas[i - 1]).toFixed(1)} ` : 'M'}${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ');
+  const iFin = Math.min(js, vide), vFin = Math.max(0, A.kg - A.rate * js);
+  const tonnes = v => `${num(v / 1000, v < 1000 ? 2 : 1)} t`;
+  const dVide = addDays(t, Math.floor(vide));
+  const manque = vide < js;
+  const xT = X(nPas), xV = X(nPas + iFin);
+  const lab = (x, txt, anchor) => `<text x="${x.toFixed(1)}" y="${H - 8}" class="c-txt" text-anchor="${anchor}">${esc(txt)}</text>`;
+  const resume = `Balles en stock depuis le ${dShort(d0)}, puis prévision à ${num(A.rate, 0)} kg par jour : ${manque ? `plus de foin vers le ${dShort(dVide)}, avant le ${dShort(fin)}` : `il resterait ${tonnes(vFin)} le ${dShort(fin)}`}.`;
+  return `<div class="cfoin"><svg class="courbe courbe-foin" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(resume)}"
+      data-d0="${d0}" data-n="${n}" data-npas="${nPas}" data-kg="${Math.round(A.kg)}" data-rate="${A.rate.toFixed(2)}" data-pas="${pas.join(',')}" data-hi="${hi.toFixed(0)}" data-geo="${gx},${dx},${hy},${by},${W},${H}">
+    <line x1="${gx}" x2="${W - dx}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="c-axe"/>
+    <line x1="${gx}" x2="${W - dx}" y1="${Y(hi / 1.08).toFixed(1)}" y2="${Y(hi / 1.08).toFixed(1)}" class="c-grille"/>
+    <text x="${gx - 6}" y="${(Y(hi / 1.08) + 4).toFixed(1)}" class="c-txt" text-anchor="end">${tonnes(hi / 1.08)}</text><text x="${gx - 6}" y="${(Y(0) + 4).toFixed(1)}" class="c-txt" text-anchor="end">0</text>
+    <line x1="${xT.toFixed(1)}" x2="${xT.toFixed(1)}" y1="${hy - 4}" y2="${Y(0).toFixed(1)}" class="c-auj"/>
+    ${manque ? `<rect x="${xV.toFixed(1)}" y="${(Y(0) - 3).toFixed(1)}" width="${Math.max(0, X(n) - xV).toFixed(1)}" height="6" rx="3" class="c-manque"/>` : ''}
+    <path d="${marches}" class="c-marches"/>
+    <line x1="${xT.toFixed(1)}" y1="${Y(A.kg).toFixed(1)}" x2="${xV.toFixed(1)}" y2="${Y(manque ? 0 : vFin).toFixed(1)}" class="c-prev"/>
+    <circle cx="${xT.toFixed(1)}" cy="${Y(A.kg).toFixed(1)}" r="4.5" class="c-pt dern"/>
+    ${manque ? `<circle cx="${xV.toFixed(1)}" cy="${Y(0).toFixed(1)}" r="4" class="c-vide"/>` : `<circle cx="${xV.toFixed(1)}" cy="${Y(vFin).toFixed(1)}" r="3.5" class="c-pt"/>`}
+    ${lab(gx, dShort(d0), 'start')}${lab(W - dx, dShort(fin), 'end')}
+    <text x="${Math.min(W - dx - 32, Math.max(gx + 32, xT)).toFixed(1)}" y="${hy - 7}" class="c-txt" text-anchor="middle">aujourd'hui</text>
+    ${manque ? `<text x="${(xV + 90 < W ? xV + 7 : xV - 7).toFixed(1)}" y="${(Y(0) - 9).toFixed(1)}" class="c-txt c-fort" text-anchor="${xV + 90 < W ? 'start' : 'end'}">vide ≈ ${esc(dShort(dVide))}</text>`
+      : `<text x="${(W - dx).toFixed(1)}" y="${(Y(vFin) - 10).toFixed(1)}" class="c-txt c-fort" text-anchor="end">reste ≈ ${tonnes(vFin)}</text>`}
+    <g class="c-curseur" style="display:none"><line class="c-guide" y1="${hy - 4}" y2="${Y(0).toFixed(1)}"/><circle class="c-pt c-pt-cur" r="4"/><rect class="c-bulle" rx="7" height="22"/><text class="c-bulle-t"></text></g>
+  </svg>
+  <div class="cfoin-leg"><span><i class="l-marches"></i>Balles en stock</span><span><i class="l-prev"></i>Prévision (tendance)</span></div></div>`;
+}
+/* au doigt ou à la souris : le stock du jour pointé */
+(function () {
+  const montre = e => {
+    const svg = e.target.closest && e.target.closest('.courbe-foin');
+    if (!svg) return;
+    const D = svg.dataset, [gx, dx, hy, by, W, H] = D.geo.split(',').map(Number), n = +D.n, nPas = +D.npas, hi = +D.hi;
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(n, Math.round((x - gx) / (W - gx - dx) * n)));
+    const pas = D.pas.split(',').map(Number);
+    const v = i <= nPas ? pas[i] : Math.max(0, +D.kg - +D.rate * (i - nPas));
+    const X = gx + i / n * (W - gx - dx), Y = hy + (1 - v / hi) * (H - hy - by);
+    const g = svg.querySelector('.c-curseur'), txt = g.querySelector('.c-bulle-t'), bulle = g.querySelector('.c-bulle');
+    g.style.display = '';
+    g.querySelector('.c-guide').setAttribute('x1', X.toFixed(1)); g.querySelector('.c-guide').setAttribute('x2', X.toFixed(1));
+    g.querySelector('.c-pt-cur').setAttribute('cx', X.toFixed(1)); g.querySelector('.c-pt-cur').setAttribute('cy', Y.toFixed(1));
+    txt.textContent = `${i > nPas ? '≈ ' : ''}${num(v / 1000, v < 1000 ? 2 : 1)} t · ${dShort(addDays(D.d0, i))}`;
+    const lw = txt.getComputedTextLength() + 16, bx = Math.max(2, Math.min(W - lw - 2, X - lw / 2)), byy = Math.max(1, Math.min(Y - 30, H - by - 24));
+    bulle.setAttribute('x', bx.toFixed(1)); bulle.setAttribute('y', byy.toFixed(1)); bulle.setAttribute('width', lw.toFixed(1));
+    txt.setAttribute('x', (bx + lw / 2).toFixed(1)); txt.setAttribute('y', (byy + 15).toFixed(1));
+  };
+  const cache = e => { const svg = e.target.closest && e.target.closest('.courbe-foin'); if (svg) svg.querySelector('.c-curseur').style.display = 'none'; };
+  document.addEventListener('pointermove', montre);
+  document.addEventListener('pointerdown', montre);
+  document.addEventListener('pointerout', e => { if (e.pointerType === 'mouse') cache(e); });
+  document.addEventListener('pointercancel', cache);
+})();
 
 function quickOut(balle) {
   const x = stock().by[balle];

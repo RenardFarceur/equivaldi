@@ -908,6 +908,23 @@ body.lock .toast{top:calc(env(safe-area-inset-top,0px) + 10px);bottom:auto}
 .courbe .c-ligne{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .courbe .c-pt{fill:var(--surface);stroke:var(--accent);stroke-width:2}
 .courbe .c-pt.dern{fill:var(--accent)}
+/* courbe du foin (54-foin.js) : marches = balles en stock, pointillés = prévision */
+.cfoin{margin:12px 0 4px}
+.courbe-foin{touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.courbe .c-axe{stroke:var(--ctl);stroke-width:1}
+.courbe .c-auj{stroke:var(--ctl);stroke-width:1;stroke-dasharray:2 3}
+.courbe .c-marches{fill:none;stroke:var(--hay);stroke-width:2;stroke-linejoin:round}
+.courbe .c-prev{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 5;stroke-linecap:round}
+.courbe .c-manque{fill:var(--danger-soft);stroke:var(--danger);stroke-width:1}
+.courbe .c-vide{fill:var(--danger);stroke:var(--surface);stroke-width:2}
+.courbe .c-guide{stroke:var(--ink-2);stroke-width:1}
+.courbe .c-fort{fill:var(--ink);font-weight:600}
+.courbe .c-bulle{fill:var(--ink);opacity:.92}
+.courbe .c-bulle-t{fill:var(--surface);font:600 12px var(--f-body);text-anchor:middle}
+.cfoin-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.cfoin-leg span{display:inline-flex;align-items:center;gap:6px}
+.cfoin-leg i{display:inline-block;width:18px;height:0;border-top:2px solid var(--hay)}
+.cfoin-leg i.l-prev{border-top:2.5px dashed var(--accent)}
 .row-s .charge{color:var(--warn)}
 .carnet{background:var(--surface);border:var(--bw) solid var(--line);border-radius:var(--r);padding:18px 16px;display:flex;flex-direction:column;gap:16px;color:var(--ink)}
 .cn-tete{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--accent);padding-bottom:10px}
