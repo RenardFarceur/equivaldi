@@ -67,7 +67,10 @@ test('payer : une page de paiement Stripe avec TVA, numéro de TVA, CGV, sans li
   assert.equal(p.success_url, 'https://equivaldi.fr/?abo=ok');
   assert.equal(p.cancel_url, 'https://equivaldi.fr/?abo=annule');
   assert.equal(p.integration_identifier, ETIQUETTE);
-  assert.match(ETIQUETTE, /-[a-z]{8}$/);
+  assert.equal(ETIQUETTE, 'hosted_web_0001');
+  assert.equal(p.ui_mode, 'hosted_page');
+  assert.equal(p.origin_context, 'web');
+  assert.deepEqual(p.subscription_data.billing_mode, { type: 'flexible' });
   assert.equal('payment_method_types' in p, false);
   assert.equal(p.subscription_data.trial_end, undefined, 'découverte finie : pas d\'essai');
   assert.equal(p.subscription_data.metadata.sid, 'e1');

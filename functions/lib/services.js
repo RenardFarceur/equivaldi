@@ -4,8 +4,8 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { OFFRES, offreValide, formuleValide, cleDe } from './offres.js';
 import { VIVANTS, idDe, champsAbonnement, abonnementDeFacture, finEssaiStripe } from './etat.js';
 
-/* Étiquette des sessions de paiement dans le Dashboard Stripe (comparaison des parcours) */
-export const ETIQUETTE = 'equivaldi-abonnement-qvzkmrta';
+/* Forme du parcours donnée par le planificateur Stripe (3/12) : page Stripe hébergée, depuis le web */
+export const ETIQUETTE = 'hosted_web_0001';
 /* Écuries « à vie » : créées avant le 6 novembre 2026 à 12 h (comme dans l'appli) */
 const A_VIE_AVANT = 1793962800000;
 /* Texte de la case à cocher des conditions, dans la page de paiement Stripe (projet : à faire valider) */
@@ -108,7 +108,8 @@ export function creerServices({ stripe, db, modeLive, urlAppli, maintenant = () 
       customer: cus,
       client_reference_id: sid,
       line_items: [{ price: prix.id, quantity: 1 }],
-      subscription_data: Object.assign({ metadata: { sid } }, essai ? { trial_end: essai } : {}),
+      // facturation « flexible » : le mode par défaut recommandé par Stripe pour les nouveaux abonnements
+      subscription_data: Object.assign({ metadata: { sid }, billing_mode: { type: 'flexible' } }, essai ? { trial_end: essai } : {}),
       // TVA : adresse et numéro de TVA demandés au paiement, gardés sur le client Stripe
       automatic_tax: { enabled: true },
       tax_id_collection: { enabled: true },
@@ -120,6 +121,8 @@ export function creerServices({ stripe, db, modeLive, urlAppli, maintenant = () 
       success_url: `${urlAppli}/?abo=ok`,
       cancel_url: `${urlAppli}/?abo=annule`,
       integration_identifier: ETIQUETTE,
+      ui_mode: 'hosted_page',
+      origin_context: 'web',
       metadata: { sid, offre, formule }
     });
     return { url: session.url, essai: essai ? essai * 1000 : null };
