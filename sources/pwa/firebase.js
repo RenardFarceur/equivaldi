@@ -28,6 +28,12 @@ auth.languageCode = 'fr';
 let fs;
 try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
 catch (e) { fs = getFirestore(app); }
+// fonctions du serveur (functions/index.js) : le paiement des abonnements avec Stripe.
+// Le module n'est chargé qu'au moment de payer : rien de plus à charger à l'ouverture de l'appli.
+let fonctionsP = null;
+const fonctions = () => fonctionsP || (fonctionsP = import('https://www.gstatic.com/firebasejs/11.0.2/firebase-functions.js')
+  .then(m => ({ fns: m.getFunctions(app, 'europe-west1'), appel: m.httpsCallable }))
+  .catch(e => { fonctionsP = null; throw Object.assign(new Error('module'), { code: 'unavailable' }); }));
 
 /* ---------- Ce téléphone : écurie ouverte, rôle gardé, invitation en attente ---------- */
 const K = {
@@ -61,8 +67,15 @@ const ADMIN_MAILS = ['bennizdu03@gmail.com', 'celiacourtois8@gmail.com'];   // c
 const FANTOME = { uid: 'equivaldi', nom: 'EquiValdi' };
 // Abonnement (décidé le 15 novembre 2026) : version gratuite pour toujours (2 chevaux, bandeau maison), avec les fonctions Pro
 // en découverte les 2 premiers mois ; « Sans pub », « À la maison », « Pro » (les mêmes prix que dans 61-abonnement.js)
-const TARIF = { sanspub: { mois: 0.99, an: 9.9 }, maison: { mois: 4.99, an: 49.9 }, pro: { mois: 19.99, an: 199.9 } };
+// (3 décembre 2026 : « Sans pub » passe à 1,99 € par mois, l'année reste à 9,90 €)
+const TARIF = { sanspub: { mois: 1.99, an: 9.9 }, maison: { mois: 4.99, an: 49.9 }, pro: { mois: 19.99, an: 199.9 } };
 const OFFRES = ['sanspub', 'maison', 'pro'];
+/* Paiement des abonnements (plan du 3 décembre 2026, claude/plan-stripe.md dans le projet) :
+   'fictif' : paiement de démonstration pour tout le monde ;
+   'test'   : Stripe (bac à sable) pour les comptes d'administration, démonstration pour les autres ;
+   'stripe' : Stripe pour tout le monde (avec des firestore.rules sans le paiement fictif). */
+const PAIEMENT = 'test';
+const paiementStripe = () => PAIEMENT === 'stripe' || (PAIEMENT === 'test' && ADMIN);
 const offreDe = a => a && TARIF[a.offre] ? a.offre : 'maison';
 // fin de la période payée : à la suite de l'essai ou de la période en cours ; en changeant de formule, tout de suite,
 // avec les jours restants convertis au prix de la nouvelle (790 jours au plus, sous la limite des règles)
@@ -103,6 +116,18 @@ try {
     const c = normCode(p.get('invitation'));
     if (codeOk(c)) ecris(K.invitation, c);
     p.delete('invitation');
+    const q = p.toString();
+    history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+  }
+} catch (x) { /* adresse sans paramètres */ }
+
+// retour de la page de paiement Stripe (?abo=ok, ?abo=annule) ou du portail (?abo=portail) : un message, puis l'adresse nettoyée
+try {
+  const p = new URLSearchParams(location.search), r = p.get('abo');
+  if (r) {
+    const m = { ok: "Merci ! Le paiement est reçu : l'abonnement s'affiche dans quelques secondes.", annule: "Paiement annulé : rien n'a été débité." }[r];
+    if (m) { const v = sessionStorage.getItem(K.avis); sessionStorage.setItem(K.avis, v ? v + ' ' + m : m); }
+    p.delete('abo');
     const q = p.toString();
     history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
   }
@@ -590,7 +615,7 @@ function demarrer(u, e, o = {}) {
     if (Object.keys(maj).length) setDoc(indexRef(), maj, { merge: true }).catch(() => {});
   }
   const role = e.role, qui = fantome ? FANTOME : { uid: u.uid, nom: u.displayName || '' };
-  Object.assign(window.EQ, { email: MAIL, role, admin: ADMIN, ecurie: Object.assign({}, OUV), ecuries: listeEcuries(), conditionsAFaire: CGU_A_FAIRE && !fantome });
+  Object.assign(window.EQ, { email: MAIL, role, admin: ADMIN, paiement: paiementStripe() ? 'stripe' : 'fictif', ecurie: Object.assign({}, OUV), ecuries: listeEcuries(), conditionsAFaire: CGU_A_FAIRE && !fantome });
   hide();
   window.claude._resolve('user', {
     me: async () => ({ id: qui.uid, name: qui.nom, email: MAIL, isOwner: role === 'gerante', canEdit: ecrit(role), avatarUrl: '', color: '' }),
@@ -1356,6 +1381,29 @@ async function payerFictif(formule, offre = 'maison') {
   return nouveau;
 }
 
+/* ---------- Abonnement : paiement par Stripe (fonctions abonnementPayer et abonnementGerer) ---------- */
+// erreurs du serveur : son message est déjà écrit pour l'appli ; sans réseau, un message simple
+async function appelServeur(nom, donnees) {
+  try { const f = await fonctions(); return (await delai(f.appel(f.fns, nom)(donnees), 30000)).data || {}; }
+  catch (e) {
+    const c = String((e && e.code) || '').replace('functions/', '');
+    if (['invalid-argument', 'failed-precondition', 'permission-denied', 'not-found', 'unauthenticated'].includes(c) && e.message) throw erreur(e.message);
+    if (c === 'deadline-exceeded' || c === 'unavailable') throw erreur('Le serveur ne répond pas : vérifie ta connexion.');
+    throw erreur("Le paiement n'a pas pu s'ouvrir. Réessaie dans un moment.");
+  }
+}
+// la page de paiement Stripe (ou le portail, si l'écurie est déjà abonnée et change de formule)
+async function payerStripe(formule, offre, options = {}) {
+  exigerGerante();
+  if (!['mois', 'an'].includes(formule) || !OFFRES.includes(offre)) throw erreur('Choisis une formule.');
+  return appelServeur('abonnementPayer', Object.assign({ sid: OUV.id, formule, offre }, ADMIN && options.sansDecouverte ? { sansDecouverte: true } : {}));
+}
+// le portail client Stripe : 'portail', 'resilier', 'paiement' (carte ou IBAN)
+async function gererStripe(action = 'portail') {
+  exigerGerante();
+  return appelServeur('abonnementGerer', { sid: OUV.id, action });
+}
+
 /* ---------- Administration EquiValdi : toutes les écuries ---------- */
 const exigerAdmin = () => { if (!ADMIN) throw erreur("Réservé à l'administration EquiValdi."); };
 async function toutesEcuries() {
@@ -1523,7 +1571,7 @@ async function analyseSuppression() {
     try { st = await getDoc(doc(fs, 'structures', x.id)); }
     catch (e) { if (estRefus(e)) continue; throw e; }
     if (!st.exists()) continue;
-    const d = st.data() || {}, e = { id: x.id, nom: d.nom || x.nom };
+    const d = st.data() || {}, ab = d.abonnement || {}, e = { id: x.id, nom: d.nom || x.nom, stripe: ab.source === 'stripe' && ab.statut === 'abonnee' };
     if (d.gerante !== U.uid) { res.quittees.push(e); continue; }
     const m = await getDocs(collection(fs, 'structures', x.id, 'membres'));
     (m.size > 1 ? res.bloquees : res.supprimees).push(e);
@@ -1569,7 +1617,14 @@ async function supprimerCompte(motDePasse) {
   catch (e) { throw (e && ['auth/invalid-credential', 'auth/wrong-password', 'auth/missing-password'].includes(e.code)) ? erreur('Mot de passe incorrect.') : e; }
   const a = await analyseSuppression();
   if (a.bloquees.length) throw erreur(`Passe d'abord la gérance ${a.bloquees.map(x => deNom(x.nom)).join(' et ')} à quelqu'un de l'équipe.`);
-  for (const x of a.supprimees) await effacerEcurie(x.id);
+  for (const x of a.supprimees) {
+    // abonnement payé avec Stripe : arrêté avant d'effacer l'écurie (plus aucun prélèvement)
+    if (x.stripe) {
+      try { await appelServeur('abonnementGerer', { sid: x.id, action: 'resilier-maintenant' }); }
+      catch (e) { throw erreur(`L'abonnement ${deNom(x.nom)} n'a pas pu être arrêté : réessaie, ou résilie-le d'abord dans Réglages › Mon écurie.`); }
+    }
+    await effacerEcurie(x.id);
+  }
   for (const x of a.quittees) {
     // mes inscriptions aux cours et aux concours de l'écurie partent avec moi
     try { const q = await getDocs(query(collection(fs, 'structures', x.id, 'inscriptions'), where('uid', '==', U.uid))); await lots(q.docs.map(d => d.ref), (b, r) => b.delete(r)); } catch (e) { /* aucune, ou règles pas encore à jour */ }
@@ -1621,7 +1676,7 @@ function demarrerExemple() {
 window.EQ = {
   email: '', role: '', admin: false, ecurie: null, ecuries: [],
   tarif: TARIF,
-  payerFictif,
+  payerFictif, payerStripe, gererStripe, paiement: 'fictif',
   toutesEcuries, equipeDe, gererAbonnement, ouvrirAdmin, quitterAdmin,
   demanderCarte, carteFaite,
   partages, ecrirePartage, effacerPartage, releves, ecrireReleve,

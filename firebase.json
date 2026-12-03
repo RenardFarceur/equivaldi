@@ -1,0 +1,12 @@
+{
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "ignore": ["node_modules", ".git", "test", "outils", "*.log", "LISEZMOI.md"]
+    }
+  ],
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

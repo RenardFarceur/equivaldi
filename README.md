@@ -39,12 +39,17 @@ Décidé le 15 novembre 2026 (avant : essai de 2 mois puis lecture seule, 5 € 
 - **Version gratuite, sans limite de durée et sans carte bancaire** : tout le carnet, avec 2 chevaux au plus, et un **bandeau maison** (des messages EquiValdi, sans régie publicitaire ni traceur ; la liste est `PUBS` dans `sources/61-abonnement.js`, et une entrée `{ t, s, lien }` y met un partenaire). La carte des prés et les points crottins viennent avec « À la maison ».
 - **Découverte des fonctions Pro** : les 2 premiers mois d'une nouvelle écurie, les fonctions Pro sont ouvertes (toujours 2 chevaux). Ensuite l'écurie reste gratuite.
 - **Formules**, payées par la gérante dans *Réglages* › *Mon écurie* › *Voir les formules* (à l'année : dix mois payés pour douze) :
-  - « Sans pub » 0,99 € par mois (9,90 € par an) : la version gratuite sans le bandeau ;
+  - « Sans pub » 1,99 € par mois (9,90 € par an, depuis le 3 décembre 2026) : la version gratuite sans le bandeau ;
   - « À la maison » 4,99 € par mois (49,90 € par an) : chevaux sans limite, carte des prés, points crottins ;
   - « Pro » 19,99 € par mois (199,90 € par an) : en plus, propriétaires en pension et relevés, messages avec les propriétaires, cours et concours proposés avec inscriptions, rôle « Cavalier ».
-- Changer de formule prend effet tout de suite, les jours restants convertis au prix de la nouvelle. Payer pendant la découverte ne fait rien perdre : la période payée commence à sa fin. À la fin d'une période payée, l'écurie repasse en version gratuite.
+- Paiement de démonstration : changer de formule prend effet tout de suite, les jours restants convertis au prix de la nouvelle ; à la fin d'une période payée, l'écurie repasse en version gratuite. Avec Stripe : une formule plus chère commence tout de suite, au prorata ; une moins chère, à la fin de la période payée. Dans les deux cas, payer pendant la découverte ne fait rien perdre : la période payée commence à sa fin.
 - **Plus de 2 chevaux sans « À la maison » ni « Pro »** : lecture seule. La gérante s'abonne, ou touche *Garder 2 chevaux* (les autres passent en archive).
-- **Paiement fictif pour l'instant** (« Payer 4,99 € (démo) », rien n'est débité). Pour brancher Shine : remplacer l'étape *Paiement* (`feuillePaiement` dans `sources/61-abonnement.js`) par le lien de paiement du prestataire ; faire enregistrer l'abonnement par un serveur qui reçoit la confirmation du paiement, ou par l'administration (*Reçu*) ; puis retirer des règles la ligne du paiement de démonstration (`paiementFictif`).
+- **Paiement avec Stripe** (3 décembre 2026, en bac à sable pour l'administration ; `PAIEMENT` dans `sources/pwa/firebase.js`) :
+  - la gérante choisit sa formule, puis paie sur la page sécurisée de Stripe (carte, prélèvement SEPA, Apple Pay, Google Pay), TVA calculée par Stripe Tax ;
+  - l'abonnement se renouvelle automatiquement ; *Gérer* ouvre le portail Stripe (factures, carte ou IBAN, changement de formule, résiliation à la fin de la période) ;
+  - pendant la découverte, le premier prélèvement a lieu à la fin des 2 mois ; un paiement refusé s'affiche sur l'accueil de la gérante, et l'écurie garde sa formule pendant les relances de Stripe.
+  - Le serveur est dans `functions/` (fonctions Firebase, formule Blaze) ; son mode d'emploi, avec l'installation dans Google Cloud Shell, est `functions/LISEZMOI.md`. Il écrit seul l'abonnement de l'écurie (`structures/{id}.abonnement`, avec `source: 'stripe'`) ; les identifiants Stripe restent dans des collections que l'appli ne lit pas (`stripe_test_*`, `stripe_live_*`).
+- **Paiement de démonstration** pour les autres comptes, jusqu'à la mise en ligne de Stripe (« Payer 4,99 € (démo) », rien n'est débité). À la mise en ligne : `PAIEMENT = 'stripe'`, et retirer des règles la ligne du paiement de démonstration (`paiementFictif`).
 - **À vie** (formule Pro) : l'écurie fondatrice et toutes celles créées avant le 6 novembre 2026 à 12 h.
 
 ## Administration

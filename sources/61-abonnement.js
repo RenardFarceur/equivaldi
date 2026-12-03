@@ -1,16 +1,20 @@
 /* ---------- Abonnement de l'écurie (version installable) ----------
    Version gratuite, pour toujours : tout le carnet, 2 chevaux au plus, avec un bandeau maison (pas de régie publicitaire).
    Les 2 premiers mois, les fonctions Pro sont ouvertes pour les découvrir (propriétaires en pension, cours, cavaliers).
-   Trois formules, payées par la gérante (paiement fictif en attendant Shine) :
-   « Sans pub » 0,99 €/mois : la version gratuite sans le bandeau ;
+   Trois formules, payées par la gérante, TTC (Stripe : paiement par carte ou prélèvement, renouvelé automatiquement ;
+   paiement de démonstration tant que Stripe n'est pas ouvert à tous, voir PAIEMENT dans pwa/firebase.js) :
+   « Sans pub » 1,99 €/mois (9,90 €/an) : la version gratuite sans le bandeau ;
    « À la maison » 4,99 €/mois : chevaux sans limite, carte des prés, points crottins ;
    « Pro » 19,99 €/mois : en plus, propriétaires en pension et relevés, cours et inscriptions, cavaliers de club.
-   À l'année : dix mois payés pour douze. Sans abonnement et avec plus de 2 chevaux : lecture seule.
-   (Décidé par Célia le 15 novembre 2026 ; avant : essai de 2 mois puis lecture seule, 5 € et 20 €.)
+   À l'année : dix mois payés pour douze (« Sans pub » : 9,90 €). Sans abonnement et avec plus de 2 chevaux : lecture seule.
+   (Décidé le 15 novembre 2026, « Sans pub » à 1,99 €/mois le 3 décembre ; avant : essai de 2 mois puis lecture seule, 5 € et 20 €.)
    Écuries créées avant le 6 novembre 2026 à 12 h : Pro à vie. */
-const ABO = { offres: { sanspub: { mois: 0.99, an: 9.9, nom: 'Sans pub' }, maison: { mois: 4.99, an: 49.9, nom: 'À la maison' }, pro: { mois: 19.99, an: 199.9, nom: 'Pro' } }, chevaux: 2, aVieAvant: 1793962800000, rappel: 14 };
+const ABO = { offres: { sanspub: { mois: 1.99, an: 9.9, nom: 'Sans pub' }, maison: { mois: 4.99, an: 49.9, nom: 'À la maison' }, pro: { mois: 19.99, an: 199.9, nom: 'Pro' } }, chevaux: 2, aVieAvant: 1793962800000, rappel: 14 };
 const prixAbo = (offre, fo) => (ABO.offres[offre] || ABO.offres.maison)[fo === 'an' ? 'an' : 'mois'];
 const prixTxt = v => NF2.format(v);                                  // « 4,99 »
+const moisOfferts = offre => Math.max(0, Math.round(12 - prixAbo(offre, 'an') / prixAbo(offre, 'mois')));
+// paiement par Stripe (bac à sable pour l'administration d'abord, puis pour tout le monde) ou de démonstration
+const stripeActif = () => !!(window.EQ && EQ.paiement === 'stripe');
 const offreDe = a => a && ABO.offres[a.offre] ? a.offre : 'maison';   // abonnements payés avant les formules : « À la maison »
 // « 6 janvier », avec l'année quand la date est loin (« 20 février 2028 »)
 const dJour = ms => fmt(isoOf(new Date(ms)), Math.abs(ms - Date.now()) > 300 * 86400000 ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
@@ -23,7 +27,7 @@ function aboEtat(e) {
   if (!e || (!e.abonnement && !e.creeLe)) return { code: 'inconnu' };
   const a = e.abonnement || {}, now = Date.now();
   if (a.statut === 'fondatrice' || a.statut === 'a_vie' || (e.creeLe && e.creeLe < ABO.aVieAvant)) return { code: 'a_vie' };
-  if (a.statut === 'abonnee' && a.fin > now) return { code: 'abonnee', formule: a.formule, offre: offreDe(a), fin: a.fin, paiement: a.paiement || null };
+  if (a.statut === 'abonnee' && a.fin > now) return { code: 'abonnee', formule: a.formule, offre: offreDe(a), fin: a.fin, paiement: a.paiement || null, stripe: a.source === 'stripe' ? (a.stripe || {}) : null };
   if (a.finEssai > now) return { code: 'essai', fin: a.finEssai, jours: Math.max(1, Math.ceil((a.finEssai - now) / 86400000)) };
   return { code: 'gratuit', fin: Math.max(a.finEssai || 0, a.fin || 0) };
 }
@@ -66,6 +70,14 @@ const utilisePro = () => membres().some(m => ['proprio', 'cavalier'].includes(m.
   || (typeof list === 'function' && COLS.includes('activites') && list('activites').length > 0);
 function aboResume(st) {
   if (st.code === 'a_vie') return { titre: 'Pro à vie', detail: 'Toutes les fonctions, pour toujours.', ic: 'rosette', ton: 'ok' };
+  if (st.code === 'abonnee' && st.stripe) {
+    const s = st.stripe, nom = `${ABO.offres[st.offre].nom} · ${st.formule === 'an' ? 'annuel' : 'mensuel'}`, prix = `${prixTxt(prixAbo(st.offre, st.formule))} €`;
+    const limite = st.offre === 'sanspub' ? ` ${ABO.chevaux} chevaux au plus, sans bandeau.` : '';
+    if (s.etat === 'past_due') return { titre: `${nom} · paiement refusé`, ic: 'alert', ton: 'danger', detail: "Le dernier prélèvement n'est pas passé : mets à jour ta carte ou ton IBAN. Stripe réessaie dans les prochains jours, l'écurie garde sa formule en attendant." };
+    if (s.resilie) return { titre: `${nom} · résiliée`, ic: 'clock', ton: '', detail: `L'abonnement s'arrête le ${dJour(s.finPrevue || s.periodeFin || st.fin)}, sans nouveau prélèvement. Tu peux le reprendre d'ici là.${limite}` };
+    if (s.essaiFin) return { titre: nom, ic: 'check', ton: 'ok', detail: `Premier prélèvement le ${dJour(s.essaiFin)} (${prix}), à la fin de la découverte. La formule est déjà ouverte.${limite}` };
+    return { titre: nom, ic: 'check', ton: 'ok', detail: `Renouvelé automatiquement le ${dJour(s.periodeFin || st.fin)} (${prix}). Résiliable à tout moment.${limite}` };
+  }
   if (st.code === 'abonnee') return {
     titre: `${ABO.offres[st.offre].nom} · ${st.formule === 'an' ? 'annuel' : 'mensuel'}`, ic: 'check', ton: 'ok',
     detail: `Payée jusqu'au ${dJour(st.fin)}${st.paiement && st.paiement.fournisseur === 'fictif' ? ' (paiement de démonstration)' : ''}.${st.offre === 'sanspub' ? ` ${ABO.chevaux} chevaux au plus, sans bandeau.` : ''}`
@@ -98,8 +110,11 @@ function aboHtml() {
   const g = e.role === 'gerante' && !e.fantome, ouvert = st.code === 'essai' || st.code === 'gratuit';
   const btn = e.fantome ? `<button type="button" class="btn small" data-act="adm-ecurie" data-sid="${esc(idEcurie(e))}">Gérer</button>`
     : g && ouvert ? `<button type="button" class="btn small${ecurieFigee() ? ' primary' : ''}" data-act="abonner">Voir les formules</button>`
+    : g && st.code === 'abonnee' && st.stripe ? `<button type="button" class="btn small${st.stripe.etat === 'past_due' ? ' primary' : ''}" data-act="abo-gerer" data-a="${st.stripe.etat === 'past_due' ? 'paiement' : 'portail'}">${st.stripe.etat === 'past_due' ? 'Mettre à jour' : 'Gérer'}</button>`
     : g && st.code === 'abonnee' ? `<button type="button" class="btn small" data-act="abonner">${st.offre === 'pro' ? 'Prolonger' : 'Prolonger ou changer'}</button>` : '';
-  return `<div class="abo-etat ${r.ton}">${ic(r.ic)}<div class="row-main"><b>${esc(r.titre)}</b><span class="small">${esc(r.detail)}</span>${!g && !e.fantome && ouvert && ecurieFigee() ? `<span class="small">Seule la gérante peut abonner l'écurie.</span>` : ''}</div>${btn}</div>`;
+  // abonnement Stripe : changer de formule, les factures, et la résiliation, toujours à portée (résiliation en ligne)
+  const liens = g && st.code === 'abonnee' && st.stripe ? `<span class="btnrow"><button type="button" class="link" data-act="abonner">Changer de formule</button><button type="button" class="link" data-act="abo-gerer" data-a="portail">Factures</button>${st.stripe.resilie ? '' : `<button type="button" class="link" data-act="abo-gerer" data-a="resilier">Résilier l'abonnement</button>`}</span>` : '';
+  return `<div class="abo-etat ${r.ton}">${ic(r.ic)}<div class="row-main"><b>${esc(r.titre)}</b><span class="small">${esc(r.detail)}</span>${!g && !e.fantome && ouvert && ecurieFigee() ? `<span class="small">Seule la gérante peut abonner l'écurie.</span>` : ''}${liens}</div>${btn}</div>`;
 }
 /* Accueil : mode administrateur, fin d'essai proche (gérante), essai terminé (tout le monde) */
 function bandeauAbo() {
@@ -109,6 +124,7 @@ function bandeauAbo() {
   if (e.fantome) return `<div class="banner admin pile">${ic('lock')}<div class="row-main"><b>Mode administrateur · ${esc(e.nom || '')}</b><span class="small">Tu n'apparais pas dans l'équipe ; ce que tu notes est signé « EquiValdi ».</span></div><button type="button" class="btn small" data-act="adm-quitter">Quitter</button></div>`;
   const st = aboEtat(e), g = e.role === 'gerante';
   if (ecurieFigee()) return `<div class="banner ro pile">${ic('lock')}<div class="row-main"><b>Version gratuite · lecture seule</b><span class="small">${esc(figeeMsg())}</span></div>${g ? `<div class="btnrow"><button type="button" class="btn small primary" data-act="abonner" data-raison="fin">S'abonner</button><button type="button" class="btn small" data-act="garder-chevaux">Garder ${ABO.chevaux} chevaux</button></div>` : ''}</div>`;
+  if (st.code === 'abonnee' && st.stripe && st.stripe.etat === 'past_due' && g) return `<div class="banner ro pile">${ic('alert')}<div class="row-main"><b>Le dernier prélèvement n'est pas passé</b><span class="small">Mets à jour ta carte ou ton IBAN : Stripe réessaie dans les prochains jours, l'écurie garde sa formule en attendant.</span></div><button type="button" class="btn small primary" data-act="abo-gerer" data-a="paiement">Mettre à jour</button></div>`;
   if (st.code === 'essai' && g && st.jours <= ABO.rappel && utilisePro()) return `<div class="banner pile">${ic('clock')}<div class="row-main"><b>Plus que ${st.jours} ${pl(st.jours, 'jour')} de fonctions Pro</b><span class="small">Jusqu'au ${dJour(st.fin)}. Ensuite l'écurie reste gratuite, sans les propriétaires en pension ni les cours.</span></div><button type="button" class="btn small" data-act="abonner" data-raison="pension">Passer Pro</button></div>`;
   return '';
 }
@@ -176,16 +192,46 @@ ACT.abonner = d => {
       <li>${ic('check', 'sm')}<span><b>Gratuit</b> : tout le carnet pour ${ABO.chevaux} chevaux, avec un bandeau</span></li>
       <li>${ic('check', 'sm')}<span><b>${M.nom}</b> : chevaux sans limite, carte des prés en 3D, points crottins</span></li>
       <li class="abo-pro">${ic('check', 'sm')}<span><b>Pro</b> : en plus, propriétaires en pension et relevés, cours et inscriptions, cavaliers de club</span></li></ul>
-    ${grp('Paiement', chips('formule', [{ v: 'mois', l: 'Chaque mois' }, { v: 'an', l: "À l'année · 2 mois offerts" }], 'an'))}
-    ${st.code === 'abonnee' ? `<p class="note">Payée jusqu'au ${dJour(st.fin)} (${ABO.offres[st.offre].nom}). En gardant la formule, la nouvelle période s'ajoute à la suite. En changeant de formule, elle commence tout de suite, et les jours qui restent sont convertis à leur valeur.</p>` : ''}`, {
-    submit: 'Continuer vers le paiement', local: true,
+    ${grp('Paiement', chips('formule', [{ v: 'mois', l: 'Chaque mois' }, { v: 'an', l: "À l'année" }], 'an'))}
+    <p class="note" id="abo-an">${esc(texteAnnee(defaut))}</p>
+    ${st.code === 'abonnee' && st.stripe ? `<p class="note">L'abonnement se renouvelle tout seul. Une formule plus chère commence tout de suite, au prorata ; une formule moins chère, à la fin de la période payée. Tu confirmes le changement sur la page sécurisée de Stripe.</p>`
+      : st.code === 'abonnee' ? `<p class="note">Payée jusqu'au ${dJour(st.fin)} (${ABO.offres[st.offre].nom}). En gardant la formule, la nouvelle période s'ajoute à la suite. En changeant de formule, elle commence tout de suite, et les jours qui restent sont convertis à leur valeur.</p>` : ''}
+    ${stripeActif() && st.code === 'essai' ? `<p class="note">Ta carte ou ton IBAN est enregistré maintenant ; le premier prélèvement a lieu le ${dJour(st.fin)}, à la fin de la découverte.</p>` : ''}
+    ${stripeActif() && EQ.admin && st.code === 'essai' ? `<label class="check"><input type="checkbox" id="f_sansdec"><span>Test (administration) : prélever tout de suite, sans attendre la fin de la découverte</span></label>` : ''}`, {
+    submit: stripeActif() ? 'Continuer vers le paiement sécurisé' : 'Continuer vers le paiement', local: true,
+    onMount: el => {
+      // le prix à l'année suit la formule choisie
+      el.addEventListener('click', ev => {
+        const c = ev.target.closest && ev.target.closest('[data-chips="offre"] .chip');
+        if (c) setTimeout(() => { const s = el.querySelector('#abo-an'); if (s) s.textContent = texteAnnee(c.dataset.v); }, 0);
+      });
+    },
     onSubmit: f => {
       const of = chipVal(f, 'offre'), fo = chipVal(f, 'formule');
       if (!of || !fo) return 'Choisis une formule.';
       if (of === 'sanspub' && chevauxActifs() > ABO.chevaux) return `« Sans pub » garde la limite de ${ABO.chevaux} chevaux : avec ${chevauxActifs()} chevaux, choisis « ${M.nom} » ou « Pro ».`;
+      if (stripeActif()) return ouvrirPaiementStripe(fo, of, { sansDecouverte: !!($('#f_sansdec') && $('#f_sansdec').checked) });
       feuillePaiement(fo, of); return false;
     }
   });
+};
+// « À l'année : 49,90 € (2 mois offerts). »
+const texteAnnee = offre => { const n = moisOfferts(offre); return `À l'année : ${prixTxt(prixAbo(offre, 'an'))} €${n > 0 ? ` (${n} mois offerts)` : ''}.`; };
+// la page de paiement sécurisée de Stripe (ou son portail, pour un changement de formule)
+function ouvrirPaiementStripe(fo, of, options) {
+  return envoi(EQ.payerStripe(fo, of, options), r => {
+    if (!r || !r.url) { toast("Le paiement n'a pas pu s'ouvrir. Réessaie dans un moment.", { danger: true }); return; }
+    toast('Ouverture du paiement sécurisé…');
+    location.href = r.url;
+  }, "Le paiement n'a pas pu s'ouvrir : vérifie ta connexion.");
+}
+/* Le portail client Stripe : factures, carte ou IBAN, changement de formule, résiliation */
+ACT['abo-gerer'] = (d, el) => {
+  if (!window.EQ || !EQ.gererStripe) return;
+  if (el) el.disabled = true;
+  toast(d && d.a === 'resilier' ? 'Ouverture de la résiliation…' : 'Ouverture de ton espace de paiement…');
+  EQ.gererStripe((d && d.a) || 'portail').then(r => { if (r && r.url) location.href = r.url; },
+    e => { if (el && el.isConnected) el.disabled = false; toast(eqMsg(e, "L'espace de paiement n'a pas pu s'ouvrir : vérifie ta connexion."), { danger: true }); });
 };
 // même calcul que l'enregistrement (firebase.js › periodeAbo) : à la suite de l'essai ou de la période en cours ;
 // en changeant de formule, tout de suite, avec les jours restants convertis au prix de la nouvelle formule
@@ -202,9 +248,9 @@ function feuillePaiement(fo, of = 'maison') {
   const suite = st.code === 'essai' ? `<p class="note">La formule s'applique tout de suite, et tes 2 mois de découverte ne sont pas perdus : ${fo === 'an' ? "l'année payée commence" : 'le mois payé commence'} le ${dJour(st.fin)}.</p>`
     : st.code === 'abonnee' && st.offre === of ? `<p class="note">${fo === 'an' ? "L'année s'ajoute" : "Le mois s'ajoute"} à la suite de l'abonnement en cours (jusqu'au ${dJour(st.fin)}).</p>`
     : st.code === 'abonnee' ? `<p class="note">Changement de formule : « ${ABO.offres[of].nom} » commence tout de suite, et les jours qui restaient sont ajoutés à leur valeur.</p>` : '';
-  openSheet('Paiement', `<div class="abo-demo"><span class="pill warn">Démo</span><p class="note" style="color:var(--ink)">Paiement fictif : aucun argent n'est débité. Le vrai paiement passera par Shine.</p></div>
+  openSheet('Paiement', `<div class="abo-demo"><span class="pill warn">Démo</span><p class="note" style="color:var(--ink)">Paiement fictif : aucun argent n'est débité. Le vrai paiement arrive bientôt (carte ou prélèvement, avec Stripe).</p></div>
     <div class="abo-recap"><div class="row-main"><b>${esc(e.nom || 'Écurie')}</b><span class="small muted">${ABO.offres[of].nom} · ${fo === 'an' ? 'annuel' : 'mensuel'}</span><span class="small muted">jusqu'au ${dJour(finPrevue(e, fo, of))}</span></div><b class="abo-prix">${m} €</b></div>${suite}
-    <p class="note">${m} € TTC, TVA non applicable (article 293 B du CGI). Pas de renouvellement automatique : à la fin de la période, l'écurie repasse en version gratuite (${ABO.chevaux} chevaux au plus, avec le bandeau).</p>
+    <p class="note">${m} € TTC. Paiement de démonstration, sans renouvellement : à la fin de la période, l'écurie repasse en version gratuite (${ABO.chevaux} chevaux au plus, avec le bandeau).</p>
     <label class="check"><input type="checkbox" id="f_cgv"><span>J'ai lu et j'accepte les <a href="${esc(EQ.legal ? EQ.legal.conditions : './legal/conditions.html')}" target="_blank" rel="noopener">conditions de vente</a>.</span></label>`, {
     submit: `Payer ${m} € (démo)`, local: true,
     onSubmit: () => !$('#f_cgv').checked ? 'Coche la case pour accepter les conditions de vente.' : envoi(EQ.payerFictif(fo, of), a => {
@@ -229,7 +275,7 @@ function chargerAdmin() {
     .then(() => { admEnCours = null; rerenderSoon(); });
   return admEnCours;
 }
-const admBadge = st => ({ a_vie: ['ok', 'À vie'], abonnee: ['ok', `${{ pro: 'Pro', sanspub: 'Sans pub' }[st.offre] || 'Maison'} · ${st.formule === 'an' ? 'an' : 'mois'}`], essai: ['', `Découverte · ${st.jours} j`], gratuit: ['', 'Gratuite'] }[st.code] || ['', '?']);
+const admBadge = st => ({ a_vie: ['ok', 'À vie'], abonnee: [st.stripe && st.stripe.etat === 'past_due' ? 'warn' : 'ok', `${{ pro: 'Pro', sanspub: 'Sans pub' }[st.offre] || 'Maison'} · ${st.formule === 'an' ? 'an' : 'mois'}${st.stripe && st.stripe.etat === 'past_due' ? ' · impayé' : ''}`], essai: ['', `Découverte · ${st.jours} j`], gratuit: ['', 'Gratuite'] }[st.code] || ['', '?']);
 VIEWS.admin = () => {
   const T = { title: 'Toutes les écuries', eyebrow: 'Administration', fab: null };
   if (!window.EQ || !EQ.admin) return Object.assign(T, { html: emptyH('Réservé', "Cette page est réservée à l'administration EquiValdi.") });
@@ -296,7 +342,8 @@ ACT['adm-ecurie'] = async d => {
       ${ligne('Gérante', g ? `${esc(g.nom || '')} · ${esc(g.email || '')}` : '—')}
       ${ligne('Équipe', eq ? `${eq.length} ${pl(eq.length, 'personne')}` : 'inconnue')}
       ${ligne('Créée', `${s.creeLe ? esc(dJour(s.creeLe)) : '—'}${s.creePar && s.creePar.nom ? ' par ' + esc(s.creePar.nom) : ''}${s.commune ? ' · ' + esc(s.commune) : ''}`)}
-      ${ligne('Dernier paiement', p ? `${eur(p.montant || 0)} · ${p.fournisseur === 'fictif' ? 'démonstration' : p.fournisseur === 'manuel' ? 'enregistré à la main' : esc(p.fournisseur || '')} · ${p.le ? esc(dJour(p.le)) : ''}` : 'Aucun')}
+      ${ligne('Dernier paiement', p ? `${eur(p.montant || 0)} · ${p.fournisseur === 'fictif' ? 'démonstration' : p.fournisseur === 'manuel' ? 'enregistré à la main' : p.fournisseur === 'stripe' ? 'Stripe' : esc(p.fournisseur || '')} · ${p.le ? esc(dJour(p.le)) : ''}` : 'Aucun')}
+      ${a.source === 'stripe' && a.stripe ? ligne('Stripe', esc([{ active: 'actif', trialing: 'en découverte', past_due: 'paiement refusé', canceled: 'terminé', unpaid: 'impayé', incomplete: 'paiement en attente' }[a.stripe.etat] || a.stripe.etat, a.stripe.resilie ? 'résilié' : '', a.stripe.periodeFin ? "période jusqu'au " + dJour(a.stripe.periodeFin) : ''].filter(Boolean).join(' · '))) : ''}
     </div>
     ${carteAdm(s)}
     <button type="button" class="btn${s.carteDemande && s.carteDemande.statut === 'demandee' ? '' : ' primary'}" data-act="adm-ouvrir" data-sid="${esc(s.id)}">${ic('next', 'sm')}Ouvrir l'écurie</button>

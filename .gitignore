@@ -1,0 +1,9 @@
+# bibliothèques des fonctions (réinstallées par npm ci)
+functions/node_modules/
+# secrets : jamais dans le dépôt (il est public)
+*.secret
+stripe-webhook-secret.txt
+.env.local
+functions/.env.local
+.runtimeconfig.json
+firebase-debug.log
