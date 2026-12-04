@@ -149,11 +149,11 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 
 ## Cours, concours proposés et cavaliers (formule Pro, 15 novembre 2026)
 
-- **L'onglet « Entraînements »** remplace « Concours » : en haut, *Cours* (les cours proposés, puis les séances de travail des chevaux sur 14 jours) et *Concours* (les sorties proposées, puis le carnet des concours comme avant). Il reste affiché tant qu'une des deux rubriques (Entraînement, Concours) est gardée.
+- **L'onglet « Activités »** (appelé « Entraînements » jusqu'au 4 décembre 2026) remplace « Concours » : en haut, *Cours* (les cours proposés, puis les séances de travail des chevaux sur 14 jours) et *Concours* (les sorties proposées, puis le carnet des concours comme avant). Il reste affiché tant qu'une des deux rubriques (Entraînement, Concours) est gardée.
 - **Proposer un cours** (bouton +) : intitulé, date, heure, durée, lieu, enseignant, niveau, places, prix, fin des inscriptions ; *Répéter* le crée chaque semaine pendant 4, 8 ou 12 semaines. **Proposer une sortie en concours** : lieu, dates, discipline, épreuves, clôture des engagements, places, frais.
 - **S'inscrire** : chaque membre de l'écurie (équipe, propriétaire, cavalier) s'inscrit depuis la fiche du cours ou de la sortie, avec son cheval s'il en a un, son épreuve pour un concours, et un mot pour l'écurie. Complet : liste d'attente. Il peut modifier ou se désinscrire.
 - **L'équipe** voit qui vient, inscrit quelqu'un elle-même (même sans compte), attribue le cheval monté, pointe les présents (*Tous présents*), note ce que chacun a fait, écrit un compte rendu lu par les inscrits, annule ou repropose. Un cours suivi avec un cheval devient une séance dans la fiche de ce cheval ; *Ajouter ces sorties au carnet* crée les concours « à engager » des chevaux inscrits.
-- **Rôle « Cavalier »** (invitation, *L'équipe*) : pour un élève. Il ne voit rien du carnet : seulement les cours et concours proposés, et ses inscriptions (accueil et onglet Entraînements).
+- **Rôle « Cavalier »** (invitation, *L'équipe*) : pour un élève. Il ne voit rien du carnet : seulement les cours et concours proposés, et ses inscriptions (accueil et onglet Activités).
 - **Notifications dans l'appli** : sur l'accueil et par une pastille sur l'onglet. L'équipe est prévenue des inscriptions et désinscriptions, tout le monde des nouveaux cours et concours. Chacun règle les siennes dans *Réglages* › *Notifications* ; « Aussi sur ce téléphone » affiche une vraie notification tant que l'appli est ouverte (même en arrière-plan). Appli fermée, rien n'arrive : il faudra un serveur (Firebase Blaze).
 - Collections `activites` et `inscriptions` : **règles Firestore à recoller**. Les cavaliers ne lisent que leurs inscriptions ; le nombre de places prises qu'ils voient est tenu à jour par l'appli de l'équipe.
 
@@ -165,6 +165,15 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 - **Courbe** dans Stock › Foin › Autonomie : les balles en stock des dernières semaines, puis la prévision en pointillés jusqu'à la fin de la saison de foin, avec le jour où le stock serait vide. Au doigt, le stock du jour pointé.
 - Après un vrai changement (chevaux rentrés au box), la droite met environ trois semaines à suivre ; la ligne « Rations / balles entamées » montre l'écart en attendant.
 - Les autres stocks (sacs ouverts) utilisent la même droite (`tendance()` dans `30-logic.js`).
+
+## Revue du design (4 décembre 2026)
+
+- **Accueil : l'urgent d'abord.** *À traiter* (soins en retard, prés à changer, stocks, concours à engager) passe juste sous les touches rapides, avec le nombre d'alertes. Les alertes rouges s'affichent toujours ; au-delà de 4 lignes, *Afficher les N autres*. Rien d'urgent : la rubrique reste plus bas, après les tâches.
+- **Tâches faites repliées** sous *Afficher les N tâches faites* (*Masquer les tâches faites* pour les ranger). Une tâche cochée reste à sa place le temps de l'animation, puis rejoint les tâches faites. Tout coché : « Tout est fait pour aujourd'hui. »
+- **Agenda sur 7 jours** (*Les 7 prochains jours*), les 30 jours sur demande (*Voir les 30 prochains jours*), aussi sur l'accueil du propriétaire. Ces trois choix restent sur le téléphone.
+- **L'onglet « Entraînements » s'appelle « Activités »** : tous les libellés de la barre du bas tiennent en 12 px, colonnes égales, même sur un petit téléphone.
+- **Carte des prés** : les boutons 3D et 2D se touchent sur 44 px de haut (40 px dessinés). Le bouton de l'écurie en haut et la légende de la carte avaient déjà une zone élargie.
+- Accueil de l'écurie d'exemple : environ 3 400 px de haut au lieu de 4 950.
 
 ## Eau et foin des prés (17 novembre 2026)
 

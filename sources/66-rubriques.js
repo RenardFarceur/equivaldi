@@ -11,7 +11,7 @@ const RUBRIQUES = [
 ];
 const rub = id => cfg().rubriques[id] !== false;
 // un propriétaire en pension ne voit que ses chevaux et ses relevés (70-pension.js)
-// un cavalier : l'accueil et les cours et concours proposés (78-activites.js). L'onglet « Entraînements » réunit
+// un cavalier : l'accueil et les cours et concours proposés (78-activites.js). L'onglet « Activités » réunit
 // les rubriques Entraînement et Concours : il reste tant qu'une des deux est gardée.
 const ongletVisible = id => estCavalier() ? ['accueil', 'concours'].includes(id) : estProprio() ? ['accueil', 'chevaux', 'concours', 'releves'].includes(id)
   : id !== 'releves' && (id === 'concours' ? rub('concours') || rub('seances') : !['pres', 'foin'].includes(id) || rub(id));

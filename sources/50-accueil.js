@@ -77,6 +77,28 @@ function agendaHtml(items) {
   flushDay();
   return `<div style="display:flex;flex-direction:column;gap:8px">${html}</div>`;
 }
+/* L'agenda de l'accueil : la semaine à venir, les 30 jours sur demande (réglage gardé sur le téléphone) */
+function agendaSection() {
+  const items = agenda(), lim7 = addDays(todayISO(), 7);
+  const proches = items.filter(it => it.d <= lim7), plus = items.length - proches.length;
+  const tout = !!ui.agenda30 || !plus;
+  const vus = tout ? items : proches;
+  const corps = !items.length || vus.length ? agendaHtml(vus) : '<p class="note">Rien de prévu cette semaine.</p>';
+  const lien = plus ? `<button type="button" class="link" data-act="agenda-30" aria-expanded="${tout}" style="align-self:flex-start">${tout ? 'Revenir aux 7 prochains jours' : `Voir les 30 prochains jours (${plus} de plus)`}</button>` : '';
+  return section(tout ? 'Les 30 prochains jours' : 'Les 7 prochains jours', corps + lien,
+    `<button type="button" class="link" data-act="agenda-ics">${ic('cal', 'sm')}Mon agenda</button>`);
+}
+ACT['agenda-30'] = () => { ui.agenda30 = !ui.agenda30; saveUi(); render(); };
+/* « À traiter » en haut de l'accueil : le rouge toujours, le reste au-delà de 4 lignes sur demande */
+const A_TRAITER_MAX = 4;
+function aTraiterSection(al) {
+  const rouges = al.filter(a => a.sev === 'danger').length;
+  const n = ui.alertesTout ? al.length : Math.max(rouges, Math.min(A_TRAITER_MAX, al.length)), reste = al.length - n;
+  const lien = al.length > Math.max(rouges, A_TRAITER_MAX)
+    ? `<button type="button" class="link" data-act="alertes-tout" aria-expanded="${!!ui.alertesTout}" style="align-self:flex-start">${ui.alertesTout ? 'Afficher moins' : `Afficher ${reste === 1 ? "l'autre" : `les ${reste} autres`}`}</button>` : '';
+  return section(`À traiter <span class="count">${al.length}</span>`, `<div class="list">${al.slice(0, n).map(rowAlert).join('')}</div>${lien}`);
+}
+ACT['alertes-tout'] = () => { ui.alertesTout = !ui.alertesTout; saveUi(); render(); };
 function auPreHtml() {
   const ps = pres().map(p => ({ p, s: preStatus(p) }));
   if (!ps.length) return empty('Aucun pré', "Ajoute tes parcelles dans l'onglet Prés pour suivre la rotation.");
@@ -130,18 +152,19 @@ VIEWS.accueil = () => {
   }
   if (sync.readOnly) { if (!ecurieFigee()) html.push(`<div class="banner ro">${ic('lock')}<div class="row-main"><b>Lecture seule</b><span class="small">${esc(roMsg())}</span></div></div>`); }
   else html.push(quickHtml());
+  // l'urgent d'abord (soins en retard, prés à changer, stocks) ; rien d'urgent : la place reste aux tâches
+  const al = alerts();
+  if (al.length) html.push(aTraiterSection(al));
   html.push(demarrageHtml());
   html.push(messagesSection());   // messages de propriétaires non lus (76-messages.js)
   html.push(consignesSection());  // consignes de l'écurie
   html.push(activitesAccueil());  // inscriptions reçues, nouveaux cours et concours, mes inscriptions (78-activites.js)
   html.push(presentsHtml());
   html.push(tachesSection());
-  const al = alerts();
-  html.push(section('À traiter', al.length ? `<div class="list">${al.map(rowAlert).join('')}</div>`
-    : emptyH("Rien d'urgent", "Les rappels de soins, les prés à changer et les concours à préparer s'afficheront ici.")));
+  if (!al.length) html.push(section('À traiter', emptyH("Rien d'urgent", "Les rappels de soins, les prés à changer et les concours à préparer s'afficheront ici.")));
   html.push(pubHtml());   // version gratuite : le bandeau maison (61-abonnement.js)
   if (rub('pres')) html.push(section('Au pré', auPreHtml(), `<button type="button" class="link" data-act="go" data-tab="pres">Rotation ${ic('next', 'sm')}</button>`));
-  html.push(section('Les 30 prochains jours', agendaHtml(agenda()), `<button type="button" class="link" data-act="agenda-ics">${ic('cal', 'sm')}Mon agenda</button>`));
+  html.push(agendaSection());
   if (rub('foin')) html.push(section('Stock de foin', foinMini()));
   return { title: "Aujourd'hui", html: html.join(''), fab: menuAjouter };
 };

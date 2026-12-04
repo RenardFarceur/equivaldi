@@ -54,8 +54,14 @@ function tachesSection() {
     return section('Tâches', `<div class="empty illu">${brandMark()}<b>Aucune tâche</b>Ajoute les gestes du quotidien : chacun coche quand c'est fait et tout le monde le voit, pour ne rien faire deux fois.${sugg}</div>`, add);
   }
   const nDone = xs.filter(x => x.e.done).length;
-  return section(`Tâches <span class="count">${nDone}/${xs.length}</span>`, tachesListe(xs), add);
+  // les tâches faites se replient sous un lien ; juste après une coche, la ligne reste le temps de l'animation
+  const fige = fx.ordre && Date.now() < fx.jusqua && fx.ouvertes;
+  const vues = ui.tachesFaites ? xs : xs.filter(x => !x.e.done || (fige && fx.ouvertes.has(x.tk.id)));
+  const lien = nDone ? `<button type="button" class="link" data-act="taches-faites" aria-expanded="${!!ui.tachesFaites}" style="align-self:flex-start">${ui.tachesFaites ? 'Masquer les tâches faites' : nDone === 1 ? 'Afficher la tâche faite' : `Afficher les ${nDone} tâches faites`}</button>` : '';
+  const corps = vues.length ? tachesListe(vues) : `<p class="note">Tout est fait pour aujourd'hui.</p>`;
+  return section(`Tâches <span class="count">${nDone}/${xs.length}</span>`, corps + lien, add);
 }
+ACT['taches-faites'] = () => { ui.tachesFaites = !ui.tachesFaites; saveUi(); render(); };
 
 /* Prénom affiché à côté des coches (demandé une fois par téléphone) */
 function withName(cb) {
@@ -76,7 +82,9 @@ function withName(cb) {
 const toutFait = () => { const xs = tachesTriees(); return xs.length > 0 && xs.every(x => x.e.done); };
 /* Fige l'ordre des tâches un instant, puis laisse les lignes glisser à leur place */
 function figeOrdre() {
-  fx.ordre = tachesTriees().map(x => x.tk.id);
+  const xs = tachesTriees();
+  fx.ordre = xs.map(x => x.tk.id);
+  fx.ouvertes = new Set(xs.filter(x => !x.e.done).map(x => x.tk.id));   // encore à faire avant la coche (accueil replié)
   fx.jusqua = Date.now() + 1100;
   setTimeout(rerenderSoon, 1150);
 }

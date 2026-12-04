@@ -129,7 +129,7 @@ function activitesListe(kind) {
 const activitesVerrou = () => (window.EQ_MODE && !offrePro() && !estInvite() && estGerante() ? `<div class="verrou-ligne">${verrouHtml('cours')}</div>` : '');
 
 const activitesPause = () => `<p class="note">Les cours et les inscriptions sont en pause : l'écurie n'a plus la formule qui les comprend. Rien n'est effacé ; ils reviendront si elle la reprend.</p>`;
-/* ----- L'onglet « Entraînements » : Cours | Concours ----- */
+/* ----- L'onglet « Activités » (« Entraînements » avant le 04/12/2026) : Cours | Concours ----- */
 function seancesPrevuesHtml() {
   if (estInvite() || !rub('seances')) return '';
   const t = todayISO(), lim = addDays(t, 14);
@@ -147,14 +147,14 @@ function vueEntrainements() {
   marquerActVues();
   if (seg === 'cours') {
     const html = tete + (activitesListe('cours') || (estInvite() ? activitesPause() : '')) + activitesVerrou() + seancesPrevuesHtml();
-    return { title: 'Entraînements', eyebrow: estInvite() ? "Les cours de l'écurie" : 'Cours et séances', html,
+    return { title: 'Activités', eyebrow: estInvite() ? "Les cours de l'écurie" : 'Cours et séances', html,
       fab: peutGererActivites() ? () => formActivite(null, { kind: 'cours' }) : estInvite() || sync.readOnly ? null : () => formSeance(null, {}), fabLabel: peutGererActivites() ? 'Proposer un cours' : 'Nouvelle séance' };
   }
-  if (estInvite()) return { title: 'Entraînements', eyebrow: 'Sorties en concours', html: tete + (activitesListe('concours') || activitesPause()), fab: null };
+  if (estInvite()) return { title: 'Activités', eyebrow: 'Sorties en concours', html: tete + (activitesListe('concours') || activitesPause()), fab: null };
   // l'équipe : les sorties proposées, puis le carnet des concours comme avant
   const v = vueConcoursCarnet();
   const prop = activitesListe('concours') + (seg === 'concours' && !C ? activitesVerrou() : '');
-  return Object.assign(v, { title: 'Entraînements', eyebrow: 'Concours', html: tete + prop + (prop ? section('Dans le carnet', v.html) : v.html) });
+  return Object.assign(v, { title: 'Activités', eyebrow: 'Concours', html: tete + prop + (prop ? section('Dans le carnet', v.html) : v.html) });
 }
 
 /* ----- Une activité : le détail ----- */
@@ -440,7 +440,7 @@ function activitesAccueil() {
   if (neufs.length) out.push(section(`Nouveau à l'écurie <span class="count">${neufs.length}</span>`, `<div class="list">${neufs.slice(0, 4).map(actCard).join('')}</div>`));
   const miens = activites().filter(a => actFin(a) >= t && jeViens(a.id) && !neufs.includes(a)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
   if (miens.length || estCavalier()) out.push(section('Tes inscriptions', miens.length ? `<div class="list">${miens.map(actCard).join('')}</div>`
-    : `<p class="note">Tu n'es inscrit·e à rien pour l'instant. Les cours et les sorties proposés par l'écurie sont dans l'onglet Entraînements.</p>`,
+    : `<p class="note">Tu n'es inscrit·e à rien pour l'instant. Les cours et les sorties proposés par l'écurie sont dans l'onglet Activités.</p>`,
     `<button type="button" class="link" data-act="go" data-tab="concours">Tout voir ${ic('next', 'sm')}</button>`));
   return out.join('');
 }
@@ -474,7 +474,7 @@ function notifsHtml() {
     ${peutGererActivites() ? ligne('inscriptions', 'Inscriptions', "Quand quelqu'un s'inscrit ou se désinscrit d'un cours ou d'un concours") : ''}
     ${ligne('activites', 'Nouveaux cours et concours', "Quand l'écurie en propose un")}
     ${tel ? `<button type="button" class="row sw-row" role="switch" aria-checked="${notifTelOn()}" data-act="notif-tel">${lead('phone')}<div class="row-main"><div class="row-t">Aussi sur ce téléphone</div><div class="row-s">Une notification tant que l'appli est ouverte, même en arrière-plan</div></div><span class="sw-t" aria-hidden="true"><i></i></span></button>` : ''}
-  </div><p class="note">Les nouveautés s'affichent sur l'accueil et sur l'onglet Entraînements. Appli fermée, le téléphone ne prévient pas encore : ça viendra avec les notifications par serveur.</p>`);
+  </div><p class="note">Les nouveautés s'affichent sur l'accueil et sur l'onglet Activités. Appli fermée, le téléphone ne prévient pas encore : ça viendra avec les notifications par serveur.</p>`);
 }
 ACT['notif-onoff'] = d => {
   const f = maFiche();
