@@ -54,12 +54,13 @@ export async function installer({ stripe, essai = false, urlWebhook = URL_WEBHOO
   const produits = {};
   for (const [offre, o] of Object.entries(OFFRES)) {
     const p = tous.find(x => x.metadata && x.metadata.offre === offre);
-    const voulu = { name: o.nom, description: o.description, tax_code: o.codeTaxe, metadata: { offre } };
+    const voulu = { name: o.nom, description: o.description, tax_code: o.codeTaxe, images: [o.image], metadata: { offre } };
     if (!p) {
       produits[offre] = await faire(`créer le produit « ${o.nom} »`, () => stripe.products.create(voulu)) || { id: `(nouveau ${offre})` };
     } else {
       const tc = p.tax_code && typeof p.tax_code === 'object' ? p.tax_code.id : p.tax_code;
-      if (p.name !== o.nom || p.description !== o.description || tc !== o.codeTaxe || !p.active) {
+      const memeImage = JSON.stringify(p.images || []) === JSON.stringify([o.image]);
+      if (p.name !== o.nom || p.description !== o.description || tc !== o.codeTaxe || !memeImage || !p.active) {
         produits[offre] = await faire(`mettre à jour le produit « ${o.nom} »`, () => stripe.products.update(p.id, Object.assign({ active: true }, voulu))) || p;
       } else { produits[offre] = p; log(`  ok « ${o.nom} »`); }
     }

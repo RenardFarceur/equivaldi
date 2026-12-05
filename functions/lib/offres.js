@@ -6,9 +6,14 @@
    Le serveur retrouve chaque prix par sa clé (lookup_key, par exemple « maison_an ») : le même code marche
    dans le bac à sable et en réel, et changer un montant ne demande que de relancer le script d'installation. */
 
+/* Les icônes des produits (1024 × 1024 px, dessinées par icones-produits.py) sont servies par le site lui-même :
+   Stripe les affiche sur la page de paiement, dans le portail client et sur les factures. */
+export const URL_ICONES = 'https://equivaldi.fr/icons/stripe';
+
 export const OFFRES = {
   sanspub: {
     nom: 'EquiValdi Sans pub',
+    image: `${URL_ICONES}/sanspub.png`,
     description: 'La version gratuite d\'EquiValdi (2 chevaux) sans le bandeau.',
     // code de taxe Stripe (SaaS, usage personnel) : à confirmer avec le comptable
     codeTaxe: 'txcd_10103000',
@@ -16,12 +21,14 @@ export const OFFRES = {
   },
   maison: {
     nom: 'EquiValdi À la maison',
+    image: `${URL_ICONES}/maison.png`,
     description: 'Chevaux sans limite, carte des prés en 3D, points crottins.',
     codeTaxe: 'txcd_10103000',
     prix: { mois: 499, an: 4990 }
   },
   pro: {
     nom: 'EquiValdi Pro',
+    image: `${URL_ICONES}/pro.png`,
     description: 'En plus : propriétaires en pension et relevés, cours et inscriptions, cavaliers de club.',
     // SaaS, usage professionnel
     codeTaxe: 'txcd_10103001',

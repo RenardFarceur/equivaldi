@@ -79,6 +79,18 @@ test('relancée : rien n\'est créé ni modifié', async () => {
   assert.deepEqual(r.taxe.enregistrements, ['FR']);
 });
 
+test('icônes des produits : posées à la création, remises si elles changent', async () => {
+  const c = compte();
+  await installer({ stripe: c.stripe, log: silence });
+  assert.deepEqual(c.produits.map(p => p.images), [
+    ['https://equivaldi.fr/icons/stripe/sanspub.png'], ['https://equivaldi.fr/icons/stripe/maison.png'], ['https://equivaldi.fr/icons/stripe/pro.png']]);
+  const avant = ecritures(c).filter(a => a.nom === 'products.update').length;
+  c.produits[1].images = [];                        // quelqu'un les retire dans le Dashboard
+  await installer({ stripe: c.stripe, log: silence });
+  assert.equal(ecritures(c).filter(a => a.nom === 'products.update').length, avant + 1, 'un seul produit est remis à jour');
+  assert.deepEqual(c.produits[1].images, ['https://equivaldi.fr/icons/stripe/maison.png']);
+});
+
 test('un montant changé : nouveau prix avec la même clé, l\'ancien désactivé', async () => {
   const c = compte();
   await installer({ stripe: c.stripe, log: silence });
