@@ -62,6 +62,7 @@ test('payer : une page de paiement Stripe avec TVA, numéro de TVA, CGV, sans li
   assert.deepEqual(p.customer_update, { address: 'auto', name: 'auto' });
   assert.equal(p.billing_address_collection, 'auto');
   assert.deepEqual(p.consent_collection, { terms_of_service: 'required' });
+  assert.equal(p.allow_promotion_codes, true);
   assert.match(p.custom_text.terms_of_service_acceptance.message, /conditions de vente/);
   assert.equal(p.locale, 'fr');
   assert.equal(p.success_url, 'https://equivaldi.fr/?abo=ok');

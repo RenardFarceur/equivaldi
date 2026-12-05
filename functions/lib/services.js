@@ -116,6 +116,7 @@ export function creerServices({ stripe, db, modeLive, urlAppli, maintenant = () 
       customer_update: { address: 'auto', name: 'auto' },
       billing_address_collection: offre === 'pro' ? 'required' : 'auto',
       consent_collection: { terms_of_service: 'required' },
+      allow_promotion_codes: true,   // champ « code promo » sur la page de paiement (codes créés dans le Dashboard)
       custom_text: { terms_of_service_acceptance: { message: TEXTE_CGV } },
       locale: 'fr',
       success_url: `${urlAppli}/?abo=ok`,
