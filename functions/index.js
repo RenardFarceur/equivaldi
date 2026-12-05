@@ -28,7 +28,7 @@ export const API_STRIPE = '2026-11-18.endive';
 
 let services = null, cleUtilisee = null;
 function svc() {
-  const cle = STRIPE_CLE.value();
+  const cle = String(STRIPE_CLE.value() || "").trim();   // un retour à la ligne collé avec la clé la rendrait invalide
   if (!services || cle !== cleUtilisee) {
     const stripe = new Stripe(cle, { apiVersion: API_STRIPE, maxNetworkRetries: 2, appInfo: { name: 'EquiValdi', url: 'https://equivaldi.fr' } });
     services = creerServices({ stripe, db: getFirestore(), modeLive: /^[rs]k_live_/.test(cle), urlAppli: URL_APPLI.value(), log: logger });
@@ -63,7 +63,7 @@ export const stripeWebhook = onRequest({ secrets: [STRIPE_CLE, STRIPE_WEBHOOK], 
   if (req.method !== 'POST') { res.status(405).send('POST seulement'); return; }
   let event;
   try {
-    event = Stripe.webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), STRIPE_WEBHOOK.value());
+    event = Stripe.webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), String(STRIPE_WEBHOOK.value() || "").trim());
   } catch (e) {
     logger.warn('stripe: signature de webhook refusée', { message: e && e.message });
     res.status(400).send('Signature invalide');
