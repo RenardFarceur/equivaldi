@@ -134,6 +134,8 @@ export function creerServices({ stripe, db, modeLive, urlAppli, maintenant = () 
     const { sid, action = 'portail' } = data || {};
     await gerante(auth.uid, sid);
     const lien = await lienDe(sid);
+    // écurie supprimée sans client Stripe dans ce mode (jamais payé, ou payé dans le bac à sable) : rien à arrêter
+    if (!lien.cus && action === 'resilier-maintenant') return { resilie: false };
     if (!lien.cus) throw err('failed-precondition', "Cette écurie n'a pas encore d'abonnement payé par carte ou prélèvement.");
     const vivant = lien.sub && VIVANTS.includes(lien.etat);
     if (action === 'resilier-maintenant') {

@@ -129,6 +129,8 @@ test('payer quand l\'écurie est déjà abonnée : le portail confirme le change
 test('gérer : portail, résiliation, carte ; résiliation immédiate avant la suppression de l\'écurie', async () => {
   const sans = monter();
   await rejette(sans.s.gerer(GERANTE, { sid: 'e1' }), 'failed-precondition');
+  // écurie à supprimer sans client Stripe dans ce mode : rien à arrêter, la suppression continue
+  assert.deepEqual(await sans.s.gerer(GERANTE, { sid: 'e1', action: 'resilier-maintenant' }), { resilie: false });
   await rejette(sans.s.gerer({ uid: 'u2' }, { sid: 'e1' }), 'permission-denied');
   const db = fauxFirestore(base({ 'stripe_test_ecuries/e1': { cus: 'cus_9', sub: 'sub_9', etat: 'active' } }));
   const stripe = fauxStripe({ prix: PRIX, portail: PORTAIL, abonnements: { sub_9: abonnement({ id: 'sub_9', cus: 'cus_9' }) } });

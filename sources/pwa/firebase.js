@@ -1621,7 +1621,10 @@ async function supprimerEcurie(nomTape) {
   // abonnement payé avec Stripe : arrêté avant d'effacer l'écurie (plus aucun prélèvement)
   if (ab.source === 'stripe' && ab.statut === 'abonnee') {
     try { await appelServeur('abonnementGerer', { sid, action: 'resilier-maintenant' }); }
-    catch (e) { throw erreur("L'abonnement n'a pas pu être arrêté : réessaie dans un moment, ou résilie-le d'abord (Réglages › Mon écurie › Résilier)."); }
+    catch (e) {
+      // pas de client Stripe dans le mode en cours (paiement fait dans le bac à sable) : rien à arrêter
+      if (!/pas encore d'abonnement/.test(String(e && e.message))) throw erreur("L'abonnement n'a pas pu être arrêté : réessaie dans un moment, ou résilie-le d'abord (Réglages › Mon écurie › Résilier).");
+    }
   }
   // l'équipe d'abord (la gérante peut retirer les autres), puis le carnet, les invitations, l'écurie et ma fiche
   const m = await getDocs(collection(fs, 'structures', sid, 'membres'));
