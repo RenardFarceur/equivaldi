@@ -74,6 +74,7 @@ function monEcurieHtml() {
       <div class="btnrow">${g
         ? `<button type="button" class="btn small" data-act="ecu-renommer">${ic('edit', 'sm')}Modifier le nom</button><button type="button" class="btn small" data-act="ecu-gerance">${ic('users', 'sm')}Passer la gérance</button>`
         : `<button type="button" class="btn small danger" data-act="ecu-quitter">${ic('sortie', 'sm')}Quitter cette écurie</button>`}</div>
+      ${g ? `<div class="btnrow"><button type="button" class="link danger" data-act="ecu-supprimer">${ic('trash', 'sm')}Supprimer cette écurie</button></div>` : ''}
     </div>
     ${autres ? `<div class="list">${autres}</div>` : ''}
     <div class="btnrow"><button type="button" class="btn small" data-act="ecu-creer">${ic('plus', 'sm')}Créer une autre écurie</button><button type="button" class="btn small" data-act="ecu-code">Rejoindre avec un code</button></div>`);
@@ -135,6 +136,37 @@ ACT['ecu-quitter'] = () => {
     ${n ? `<div class="box danger"><div class="issue danger">${ic('alert', 'sm')}<span>${n} ${pl(n, 'modification')} pas encore ${n > 1 ? 'envoyées seront perdues' : 'envoyée sera perdue'}.</span></div></div>` : ''}`, {
     submit: "Quitter l'écurie", local: true,
     onSubmit: () => envoi(EQ.quitter(), () => {}, "Ça n'a pas marché : vérifie ta connexion.")
+  });
+};
+// la gérante supprime l'écurie ouverte (6 décembre 2026) : nom à taper, puis un second appui
+ACT['ecu-supprimer'] = () => {
+  const e = ecurieOuverte();
+  if (!e || !window.EQ) return;
+  if (e.role !== 'gerante') { toast("Seule la gérante peut supprimer l'écurie. Tu peux la quitter.", { danger: true }); return; }
+  const ab = (window.EQ.ecurie && window.EQ.ecurie.abonnement) || e.abonnement || {};
+  const paye = ab.source === 'stripe' && ab.statut === 'abonnee';
+  let arme = false;
+  openSheet('Supprimer cette écurie', `<div class="box danger"><div class="issue danger">${ic('alert', 'sm')}<span>C'est définitif : <b>${esc(e.nom)}</b> et tout son carnet sont effacés (chevaux, prés, foin, soins, activités, équipe).</span></div></div>
+    <ul class="note" style="color:var(--ink);margin:0;padding-left:18px">
+      <li>Toute l'équipe perd l'accès, ainsi que les propriétaires et les cavaliers invités.</li>
+      ${paye ? "<li>L'abonnement est arrêté tout de suite : plus aucun prélèvement. La période en cours n'est pas remboursée.</li>" : ''}
+      <li>Ton compte reste : tes autres écuries ne changent pas.</li>
+      <li>Pour garder une copie, exporte d'abord le carnet (Réglages › Sauvegarde).</li>
+    </ul>
+    ${fld(`Pour confirmer, tape le nom de l'écurie : <b>${esc(e.nom)}</b>`, inp('f_ecu_nom', '', 'autocomplete="off" autocapitalize="off"'))}`, {
+    submit: "Supprimer l'écurie", local: true, focus: '#f_ecu_nom',
+    onMount: f => f.addEventListener('input', () => {
+      arme = false;
+      const b = $('#sfOk');
+      if (b) { b.textContent = "Supprimer l'écurie"; b.classList.remove('armed'); }
+    }),
+    onSubmit: () => {
+      const v = val('f_ecu_nom'), b = $('#sfOk');
+      if (v.replace(/\s+/g, ' ').trim().toLowerCase() !== String(e.nom || '').replace(/\s+/g, ' ').trim().toLowerCase()) return `Tape le nom exact : « ${e.nom} ».`;
+      const err = $('#sfErr'); if (err) err.hidden = true;
+      if (!arme) { arme = true; b.textContent = 'Confirmer : tout supprimer'; b.classList.add('armed'); return false; }
+      return envoi(EQ.supprimerEcurie(v), () => {}, "La suppression n'a pas pu se faire : vérifie ta connexion, puis réessaie.");
+    }
   });
 };
 ACT['ecu-ouvrir'] = d => {

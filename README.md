@@ -166,6 +166,12 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 - Après un vrai changement (chevaux rentrés au box), la droite met environ trois semaines à suivre ; la ligne « Rations / balles entamées » montre l'écart en attendant.
 - Les autres stocks (sacs ouverts) utilisent la même droite (`tendance()` dans `30-logic.js`).
 
+## Supprimer une écurie (6 décembre 2026)
+
+- Réglages › Mon écurie › **Supprimer cette écurie** (gérante seulement). Il faut taper le nom de l'écurie, puis appuyer une seconde fois.
+- L'abonnement Stripe est arrêté tout de suite (sans remboursement de la période en cours), l'équipe est retirée, puis le carnet, les invitations et l'écurie sont effacés. Le compte de la gérante et ses autres écuries restent.
+- Les membres de l'équipe peuvent toujours **quitter** une écurie ; la gérante doit d'abord passer la gérance si elle veut partir sans la supprimer.
+
 ## Revue du design (4 décembre 2026)
 
 - **Accueil : l'urgent d'abord.** *À traiter* (soins en retard, prés à changer, stocks, concours à engager) passe juste sous les touches rapides, avec le nombre d'alertes. Les alertes rouges s'affichent toujours ; au-delà de 4 lignes, *Afficher les N autres*. Rien d'urgent : la rubrique reste plus bas, après les tâches.

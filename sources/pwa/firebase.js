@@ -1609,6 +1609,30 @@ async function effacerEcurie(sid) {
   await b.commit();
   oublierEcurie(sid);
 }
+// la gérante supprime l'écurie ouverte : abonnement Stripe arrêté, équipe retirée, carnet effacé (6 décembre 2026)
+async function supprimerEcurie(nomTape) {
+  exigerGerante();
+  if (OUV.fantome || OUV.demo) throw erreur("Cette écurie ne se supprime pas d'ici.");
+  const sid = OUV.id, nom = OUV.nom || '';
+  const net = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!net(nomTape) || net(nomTape) !== net(nom)) throw erreur(`Tape le nom exact de l'écurie (« ${nom} ») pour confirmer.`);
+  const st = await getDoc(doc(fs, 'structures', sid));
+  const ab = (st.exists() && st.data().abonnement) || {};
+  // abonnement payé avec Stripe : arrêté avant d'effacer l'écurie (plus aucun prélèvement)
+  if (ab.source === 'stripe' && ab.statut === 'abonnee') {
+    try { await appelServeur('abonnementGerer', { sid, action: 'resilier-maintenant' }); }
+    catch (e) { throw erreur("L'abonnement n'a pas pu être arrêté : réessaie dans un moment, ou résilie-le d'abord (Réglages › Mon écurie › Résilier)."); }
+  }
+  // l'équipe d'abord (la gérante peut retirer les autres), puis le carnet, les invitations, l'écurie et ma fiche
+  const m = await getDocs(collection(fs, 'structures', sid, 'membres'));
+  await lots(m.docs.filter(d => d.id !== U.uid).map(d => d.ref), (b, r) => b.delete(r));
+  await effacerEcurie(sid);
+  const autres = listeEcuries().filter(x => x.id !== sid);
+  await setDoc(indexRef(), { ecuries: { [sid]: deleteField() }, derniere: autres.length ? autres[0].id : deleteField() }, { merge: true });
+  if (autres.length) ecris(K.ecurie, { uid: U.uid, sid: autres[0].id, nom: autres[0].nom, role: autres[0].role, ecuries: autres });
+  avis(`${nom || "L'écurie"} a été supprimée, avec tout son carnet.`);
+  location.reload();
+}
 async function supprimerCompte(motDePasse) {
   if (!U || !auth.currentUser) throw erreur('Connecte-toi d\'abord.');
   if (ADMIN) throw erreur("Le compte d'administration ne se supprime pas depuis l'appli.");
@@ -1692,7 +1716,7 @@ window.EQ = {
     if (await estMembre(inv.structure)) throw erreur(inv.structureNom ? `Tu fais déjà partie ${deNom(inv.structureNom)}.` : 'Tu fais déjà partie de cette écurie.');
     return rejoindreInv(inv);
   },
-  quitter,
+  quitter, supprimerEcurie,
   renommer,
   passerGerance,
   inviterLien: async role => {
