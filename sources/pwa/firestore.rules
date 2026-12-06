@@ -44,18 +44,6 @@ service cloud.firestore {
         && request.resource.data.creeLe > maintenant() - 86400000
         && request.resource.data.creeLe < maintenant() + 86400000;
     }
-    // Paiement de démonstration (en attendant Shine ou Tebex) : abonnement d'un mois ou d'un an,
-    // sans toucher à l'essai. À retirer quand le vrai paiement sera branché.
-    function paiementFictif(avant, a) {
-      return a.get('statut', '') == 'abonnee'
-        && a.get('formule', '') in ['mois', 'an']
-        && a.get('offre', 'maison') in ['sanspub', 'maison', 'pro']
-        && a.get('paiement', {}).get('fournisseur', '') == 'fictif'
-        && a.get('fin', 0) is int && a.get('fin', 0) <= maintenant() + 800 * 86400000
-        && a.get('finEssai', 0) == avant.get('finEssai', 0)
-        && a.get('debut', 0) == avant.get('debut', 0);
-    }
-
     // Ancien carnet (avant les écuries) : ses membres le lisent encore, personne n'y écrit
     function ancienMembre() { return connecte() && exists(ancienne(moi())); }
     function ancienneGerante() { return connecte() && get(ancienne(moi())).data.role == 'gerante'; }
@@ -131,10 +119,7 @@ service cloud.firestore {
         && !touche(['abonnement', 'creePar', 'creeLe'])
         && (request.resource.data.gerante == resource.data.gerante
             || exists(fiche(sid, request.resource.data.gerante)));
-      // la gérante abonne son écurie (paiement de démonstration) : seul l'abonnement change
-      allow update: if gerante(sid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['abonnement'])
-        && paiementFictif(resource.data.get('abonnement', {}), request.resource.data.abonnement);
+      // l'abonnement payé n'est écrit que par le serveur (Stripe, depuis le 5 décembre 2026)
       // dernière ouverture de l'écurie (pour l'administration) : tout membre, ce seul champ, la date du jour
       allow update: if membre(sid) && seulement(['vu']) && dateMaintenant(request.resource.data.vu);
       // la gérante supprime son écurie (suppression de son compte quand elle y est seule : l'appli le vérifie)

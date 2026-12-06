@@ -74,7 +74,7 @@ const OFFRES = ['sanspub', 'maison', 'pro'];
    'fictif' : paiement de démonstration pour tout le monde ;
    'test'   : Stripe (bac à sable) pour les comptes d'administration, démonstration pour les autres ;
    'stripe' : Stripe pour tout le monde (avec des firestore.rules sans le paiement fictif). */
-const PAIEMENT = 'test';
+const PAIEMENT = 'stripe';   // réel depuis le 5 décembre 2026
 const paiementStripe = () => PAIEMENT === 'stripe' || (PAIEMENT === 'test' && ADMIN);
 const offreDe = a => a && TARIF[a.offre] ? a.offre : 'maison';
 // fin de la période payée : à la suite de l'essai ou de la période en cours ; en changeant de formule, tout de suite,
