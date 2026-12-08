@@ -245,7 +245,9 @@ button.row:active{background:var(--surface-2)}
 .c-zoom button+button{border-top:1.5px solid var(--line)}
 .c-zoom button:active,.c-plein:active,.c-seg button:active{transform:scale(.92)}
 /* 3D / 2D : 40 px dessinés, 44 px sous le doigt (zone élargie sur la marge du sélecteur) */
-.c-seg button{position:relative}.c-seg button::after{content:"";position:absolute;inset:-2px 0}
+.c-seg button{position:relative}
+/* tutoriel « écran d'accueil » (iPhone) */
+.tuto-etapes{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}.tuto-etapes li{display:flex;gap:12px;align-items:flex-start;line-height:1.45}.tuto-n{flex:0 0 28px;height:28px;border-radius:50%;background:var(--accent,#2B6340);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px}.c-seg button::after{content:"";position:absolute;inset:-2px 0}
 .c-zoom-pct{font-family:var(--f-display);font-weight:600;font-size:14px;color:var(--ink-2);background:var(--c-halo);border-radius:8px;padding:0 6px}
 .c-zoom-pct:empty{display:none}
 .c-plein{position:absolute;left:10px;top:10px;width:44px;height:44px;border-radius:var(--wob-s);display:grid;place-items:center;color:var(--ink)}

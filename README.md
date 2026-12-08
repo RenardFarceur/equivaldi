@@ -166,6 +166,12 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 - Après un vrai changement (chevaux rentrés au box), la droite met environ trois semaines à suivre ; la ligne « Rations / balles entamées » montre l'écart en attendant.
 - Les autres stocks (sacs ouverts) utilisent la même droite (`tendance()` dans `30-logic.js`).
 
+## Écran d'accueil de l'iPhone (8 décembre 2026)
+
+- À la première connexion d'un compte sur iPhone ou iPad, dans le navigateur (pas depuis l'icône), un tutoriel en 3 étapes explique comment ajouter EquiValdi à l'écran d'accueil (Partager › Sur l'écran d'accueil › Ajouter). Il s'affiche une fois par compte sur ce téléphone.
+- Depuis Facebook, Instagram ou Messenger, il explique d'abord comment ouvrir la page dans Safari.
+- Tant que l'appli n'est pas ouverte depuis l'icône, Réglages garde une carte « Sur l'écran d'accueil » avec « Voir comment ».
+
 ## Supprimer une écurie (6 décembre 2026)
 
 - Réglages › Mon écurie › **Supprimer cette écurie** (gérante seulement). Il faut taper le nom de l'écurie, puis appuyer une seconde fois.
