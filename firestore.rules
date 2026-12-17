@@ -235,6 +235,33 @@ service cloud.firestore {
       }
     }
 
+    // ---------- Transfert d'un cheval vers une autre écurie (17 décembre 2026) ----------
+    // Le code est le secret : la personne qui le connaît lit le cheval et son carnet, puis le marque reçu une fois.
+    function transfert(code) { return /databases/$(database)/documents/transferts/$(code); }
+    match /transferts/{code} {
+      allow read, write: if admin();
+      allow get: if connecte();
+      allow create: if connecte()
+        && request.resource.data.par == moi()
+        && request.resource.data.de is string && editeur(request.resource.data.de)
+        && request.resource.data.expire is int && request.resource.data.expire <= maintenant() + 31 * 86400000
+        && absent(request.resource.data, 'recuPar');
+      // l'écurie qui reçoit : seulement recuPar = soi, recuLe et recuDans (une écurie où elle peut modifier), une seule fois
+      allow update: if connecte()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recuPar', 'recuLe', 'recuDans'])
+        && absent(resource.data, 'recuPar')
+        && request.resource.data.recuPar == moi()
+        && resource.data.expire > maintenant()
+        && request.resource.data.recuDans is string && editeur(request.resource.data.recuDans);
+      allow delete: if connecte() && resource.data.par == moi();
+      match /elements/{id} {
+        allow read, write: if admin();
+        allow get, list: if connecte() && get(transfert(code)).data.expire > maintenant();
+        allow create: if connecte() && get(transfert(code)).data.par == moi() && absent(get(transfert(code)).data, 'recuPar');
+        allow delete: if connecte() && get(transfert(code)).data.par == moi();
+      }
+    }
+
     // ---------- Invitations (par lien ou par adresse e-mail) ----------
     match /invitations/{code} {
       allow read, write: if admin();

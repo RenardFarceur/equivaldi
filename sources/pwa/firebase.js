@@ -1609,6 +1609,50 @@ async function effacerEcurie(sid) {
   await b.commit();
   oublierEcurie(sid);
 }
+/* ---------- Transfert d'un cheval vers une autre écurie EquiValdi (17 décembre 2026) ----------
+   paquet = { cheval, elements: [{ col, data }] } (soins, concours, séances) préparé par l'appli (81-transfert.js).
+   Vers une de mes écuries où je peux modifier : copie directe. Vers une autre écurie : un code valable 30 jours
+   (transferts/{code}, éléments en sous-collection), que l'écurie qui reçoit tape dans « Recevoir un cheval ». */
+const TRANSFERT_JOURS = 30;
+async function transfererVersMienne(paquet, cible) {
+  exigerEquipe();
+  const e = listeEcuries().find(x => x.id === cible);
+  if (!e || !ecrit(e.role) || cible === OUV.id) throw erreur("Tu ne peux pas ajouter de cheval dans cette écurie.");
+  const items = [{ col: 'chevaux', data: paquet.cheval }, ...paquet.elements];
+  await lots(items, (b, it) => b.set(doc(fs, 'structures', cible, it.col, it.data.id), clean(it.data)));
+  return { nom: e.nom || '' };
+}
+async function creerTransfert(paquet) {
+  exigerEquipe();
+  let code = '';
+  for (let i = 0; i < 6 && !code; i++) { const c = tireCode(); if (!(await getDoc(doc(fs, 'transferts', c))).exists()) code = c; }
+  if (!code) throw erreur("Le code n'a pas pu être créé : réessaie.");
+  const n = {};
+  paquet.elements.forEach(it => { n[it.col] = (n[it.col] || 0) + 1; });
+  const now = Date.now();
+  await setDoc(doc(fs, 'transferts', code), clean({ de: OUV.id, deNom: OUV.nom || '', par: U.uid, parNom: moiQui().nom || '', le: now,
+    expire: now + TRANSFERT_JOURS * 86400000, cheval: paquet.cheval, n }));
+  await lots(paquet.elements, (b, it) => b.set(doc(fs, 'transferts', code, 'elements', it.col + '_' + it.data.id), clean({ col: it.col, data: it.data })));
+  return { code: joli(code), expire: now + TRANSFERT_JOURS * 86400000 };
+}
+async function lireTransfert(tape) {
+  exigerEquipe();
+  const c = normCode(tape);
+  if (!codeOk(c)) throw erreur('Le code a 8 caractères, par exemple ABCD-2345.');
+  const s = await getDoc(doc(fs, 'transferts', c));
+  if (!s.exists()) throw erreur("Ce code n'existe pas : vérifie-le auprès de l'écurie qui te l'a donné.");
+  const d = s.data();
+  if (d.recuPar) throw erreur('Ce cheval a déjà été reçu avec ce code.');
+  if (!(d.expire > Date.now())) throw erreur("Ce code a expiré (30 jours) : demande-en un nouveau à l'écurie.");
+  if (d.de === OUV.id) throw erreur('Ce cheval vient déjà de cette écurie.');
+  const els = await getDocs(collection(fs, 'transferts', c, 'elements'));
+  return { code: c, cheval: d.cheval, deNom: d.deNom || '', parNom: d.parNom || '', elements: els.docs.map(x => x.data()).filter(x => x && x.col && x.data) };
+}
+async function transfertRecu(c) {
+  exigerEquipe();
+  await setDoc(doc(fs, 'transferts', normCode(c)), { recuPar: U.uid, recuLe: Date.now(), recuDans: OUV.id }, { merge: true });
+}
+
 // la gérante supprime l'écurie ouverte : abonnement Stripe arrêté, équipe retirée, carnet effacé (6 décembre 2026)
 async function supprimerEcurie(nomTape) {
   exigerGerante();
@@ -1719,7 +1763,7 @@ window.EQ = {
     if (await estMembre(inv.structure)) throw erreur(inv.structureNom ? `Tu fais déjà partie ${deNom(inv.structureNom)}.` : 'Tu fais déjà partie de cette écurie.');
     return rejoindreInv(inv);
   },
-  quitter, supprimerEcurie,
+  quitter, supprimerEcurie, transfererVersMienne, creerTransfert, lireTransfert, transfertRecu,
   renommer,
   passerGerance,
   inviterLien: async role => {

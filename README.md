@@ -166,6 +166,15 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 - Après un vrai changement (chevaux rentrés au box), la droite met environ trois semaines à suivre ; la ligne « Rations / balles entamées » montre l'écart en attendant.
 - Les autres stocks (sacs ouverts) utilisent la même droite (`tendance()` dans `30-logic.js`).
 
+## Départ d'un cheval : transférer ou retirer (17 décembre 2026)
+
+- Fiche du cheval › **Départ du cheval** (équipe qui peut modifier) :
+  - **Transférer vers une autre écurie** : vers une de mes écuries (copie directe), ou vers une autre écurie EquiValdi avec un **code de 8 caractères** valable 30 jours, à transmettre. Partent avec le cheval : identité, photo, ration, pesées, documents, soins, concours et séances. Restent : séjours au pré, tâches, consignes, messages, propriétaire inscrit et pension. Ici, le cheval passe en archive (on peut le ressortir si le transfert ne se fait pas).
+  - **Retirer de l'écurie** : supprime la fiche et son historique ; propose d'archiver plutôt.
+  - Chaque action demande un second appui de confirmation.
+- Chevaux › **Recevoir un cheval d'une autre écurie** : on tape le code, on voit le cheval et ce qui l'accompagne, puis on confirme. Avertissement si la version gratuite dépasse 2 chevaux.
+- Firestore : collection `transferts/{code}` (+ `elements`) ; **règles à republier** (`npx firebase-tools deploy --only firestore:rules --project equivaldi`).
+
 ## Écran d'accueil de l'iPhone (8 décembre 2026)
 
 - À la première connexion d'un compte sur iPhone ou iPad, dans le navigateur (pas depuis l'icône), un tutoriel en 3 étapes explique comment ajouter EquiValdi à l'écran d'accueil (Partager › Sur l'écran d'accueil › Ajouter). Il s'affiche une fois par compte sur ce téléphone.

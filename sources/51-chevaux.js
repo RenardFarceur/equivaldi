@@ -35,6 +35,8 @@ VIEWS.chevaux = () => {
   if (arch.length) {
     html += `<div class="sec"><button type="button" class="link" data-act="toggle-arch" style="align-self:flex-start">${ui.showArch ? 'Masquer' : 'Afficher'} les chevaux archivés (${arch.length})</button>${ui.showArch ? `<div class="list">${arch.map(rowCheval).join('')}</div>` : ''}</div>`;
   }
+  // un cheval qui arrive d'une autre écurie EquiValdi, avec son carnet (81-transfert.js)
+  if (window.EQ_MODE && window.EQ && peutGererChevaux()) html += `<div class="sec"><button type="button" class="link" data-act="cheval-recevoir" style="align-self:flex-start">${ic('move', 'sm')}Recevoir un cheval d'une autre écurie</button></div>`;
   return { title: 'Chevaux', eyebrow: `${hs.length} ${pl(hs.length, 'cheval', 'chevaux')}`, html, fab: () => formCheval(null), fabLabel: 'Nouveau cheval' };
 };
 ACT['toggle-arch'] = () => { ui.showArch = !ui.showArch; saveUi(); render(); };
@@ -96,7 +98,8 @@ function ficheHtml(h) {
   const notes = h.notes ? `<div class="card"><div class="eyebrow">Notes</div><div style="white-space:pre-wrap">${esc(h.notes)}</div></div>` : '';
   return loc + couvRow(h) + consignesCheval(h) + filRow(h) + tks + rap + proprieteHtml(h) + depensesChevalHtml(h) + section('Identité', dl + notes, `<button type="button" class="link" data-act="edit-cheval" data-id="${h.id}">${ic('edit', 'sm')}Modifier</button>`) + materielHtml(h) + documentsHtml(h)
     // fiche de box à imprimer, avec ration et QR code (73-etiquettes.js)
-    + `<div class="list"><button type="button" class="row" data-act="etiquettes" data-genre="box" data-id="${h.id}">${lead('qr')}<div class="row-main"><div class="row-t">Fiche de box</div><div class="row-s">Ration, à savoir et QR code, à imprimer pour la porte du box</div></div><span class="row-end">${ic('next', 'sm')}</span></button></div>`;
+    + `<div class="list"><button type="button" class="row" data-act="etiquettes" data-genre="box" data-id="${h.id}">${lead('qr')}<div class="row-main"><div class="row-t">Fiche de box</div><div class="row-s">Ration, à savoir et QR code, à imprimer pour la porte du box</div></div><span class="row-end">${ic('next', 'sm')}</span></button></div>`
+    + departChevalHtml(h);   // transférer ou retirer (81-transfert.js)
 }
 /* Propriété : à qui est le cheval, qui le prend en demi-pension, à quelles conditions */
 function proprieteHtml(h) {

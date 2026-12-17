@@ -55,6 +55,8 @@ function formCheval(id) {
 function deleteHorse(id) {
   const h = cheval(id);
   if (!h) return;
+  crotSilence = true;   // pas d'animation de crottins perdus pendant le nettoyage
+  setTimeout(() => { crotSilence = false; }, 0);
   ['soins', 'places', 'concours', 'seances'].forEach(k => list(k).filter(o => o.horseId === id).forEach(o => del(k, o.id)));
   list('taches').filter(tk => tk.horseId === id).forEach(tk => put('taches', Object.assign({}, tk, { horseId: null })));
   del('chevaux', id);
