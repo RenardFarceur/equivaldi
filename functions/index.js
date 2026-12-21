@@ -4,6 +4,8 @@
    - abonnementGerer : ouvre le portail client Stripe (factures, carte, changement de formule, résiliation).
    - stripeWebhook : Stripe prévient d'un paiement, d'un renouvellement, d'un échec… ; l'abonnement de l'écurie
      est mis à jour dans Firestore (structures/{sid}.abonnement), que l'appli suit en direct.
+   - rappelsTaches : toutes les 15 minutes, les rappels des tâches (lib/rappels.js), en notifications Web Push.
+   - notifCle : donne à l'appli la clé publique des notifications.
    Les clés ne sont jamais dans le code : Google Secret Manager (firebase functions:secrets:set). */
 import { onCall, onRequest, HttpsError } from 'firebase-functions/v2/https';
 import { setGlobalOptions } from 'firebase-functions/v2';
@@ -11,8 +13,12 @@ import { defineSecret, defineString } from 'firebase-functions/params';
 import * as logger from 'firebase-functions/logger';
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
 import Stripe from 'stripe';
+import * as webpushNs from 'web-push';
+const webpush = webpushNs.default || webpushNs;
 import { creerServices } from './lib/services.js';
+import { envoyerRappels, FUSEAU } from './lib/rappels.js';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 5 });
@@ -77,4 +83,29 @@ export const stripeWebhook = onRequest({ secrets: [STRIPE_CLE, STRIPE_WEBHOOK], 
     logger.error('stripe: webhook en échec', { id: event.id, type: event.type, message: e && e.message });
     res.status(500).send('Erreur');
   }
+});
+
+/* ---------- Rappels des tâches (21 décembre 2026) ----------
+   Clés VAPID créées par outils/vapid.mjs : la privée dans Secret Manager, la publique dans functions/.env.equivaldi. */
+const VAPID_PRIVEE = defineSecret('VAPID_PRIVEE');
+const VAPID_PUBLIQUE = defineString('VAPID_PUBLIQUE', { default: '' });
+const CONTACT = 'mailto:contact@equivaldi.fr';
+
+export const notifCle = onCall({ cors: appels.cors }, async request => {
+  qui(request);
+  const cle = VAPID_PUBLIQUE.value();
+  if (!cle) throw new HttpsError('failed-precondition', 'Les rappels ne sont pas encore activés sur le serveur.');
+  return { cle };
+});
+
+export const rappelsTaches = onSchedule({ schedule: 'every 15 minutes', timeZone: FUSEAU, secrets: [VAPID_PRIVEE], retryCount: 0 }, async () => {
+  const pub = VAPID_PUBLIQUE.value(), priv = String(VAPID_PRIVEE.value() || '').trim();
+  if (!pub || !priv) { logger.warn('rappels: clés VAPID absentes'); return; }
+  webpush.setVapidDetails(CONTACT, pub, priv);
+  const r = await envoyerRappels({
+    db: getFirestore(),
+    push: (sub, charge) => webpush.sendNotification(sub, charge, { TTL: 3600, urgency: 'high' }),
+    log: logger,
+  });
+  if (r.taches) logger.info('rappels', r);
 });

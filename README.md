@@ -166,6 +166,14 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 - Après un vrai changement (chevaux rentrés au box), la droite met environ trois semaines à suivre ; la ligne « Rations / balles entamées » montre l'écart en attendant.
 - Les autres stocks (sacs ouverts) utilisent la même droite (`tendance()` dans `30-logic.js`).
 
+## Rappels des tâches (21 décembre 2026)
+
+- Dans une tâche, **« Me rappeler à »** : chacun choisit son heure (au quart d'heure près). C'est un rappel personnel, gardé dans la tâche (`rappels = { uid: 'HH:MM' }`, `rappelH` pour la requête).
+- Le serveur (`rappelsTaches`, toutes les 15 minutes, heure de Paris) envoie une notification Web Push aux téléphones de la personne si la tâche est **encore à faire ce jour-là** et si elle fait toujours partie de l'écurie. Toucher la notification ouvre la tâche.
+- Chaque téléphone s'active une fois (autorisation des notifications) : automatiquement en enregistrant un rappel, ou dans Réglages › Rappels des tâches. Abonnements dans `utilisateurs/{uid}/appareils`.
+- **iPhone** : seulement depuis l'icône de l'écran d'accueil (iOS 16.4 et plus) ; l'appli le dit et renvoie vers le tutoriel.
+- Mise en route (une fois, Cloud Shell) : clés VAPID (`node outils/vapid.mjs`, privée dans Secret Manager `VAPID_PRIVEE`), règles et index Firestore, déploiement des fonctions. Détail dans `functions/LISEZMOI.md`.
+
 ## Départ d'un cheval : transférer ou retirer (17 décembre 2026)
 
 - Fiche du cheval › **Départ du cheval** (équipe qui peut modifier) :

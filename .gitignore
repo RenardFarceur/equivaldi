@@ -7,3 +7,4 @@ stripe-webhook-secret.txt
 functions/.env.local
 .runtimeconfig.json
 firebase-debug.log
+vapid-privee.txt

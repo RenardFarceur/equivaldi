@@ -88,6 +88,10 @@ service cloud.firestore {
     // ---------- Index personnel : la liste de mes écuries ----------
     match /utilisateurs/{uid} {
       allow read, write: if connecte() && uid == moi();
+      // les téléphones qui reçoivent les rappels des tâches (21 décembre 2026) : chacun les siens
+      match /appareils/{id} {
+        allow read, write: if connecte() && uid == moi();
+      }
     }
 
     // ---------- Écuries ----------

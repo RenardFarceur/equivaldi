@@ -1383,14 +1383,43 @@ async function payerFictif(formule, offre = 'maison') {
 
 /* ---------- Abonnement : paiement par Stripe (fonctions abonnementPayer et abonnementGerer) ---------- */
 // erreurs du serveur : son message est déjà écrit pour l'appli ; sans réseau, un message simple
-async function appelServeur(nom, donnees) {
+async function appelServeur(nom, donnees, defaut = "Le paiement n'a pas pu s'ouvrir. Réessaie dans un moment.") {
   try { const f = await fonctions(); return (await delai(f.appel(f.fns, nom)(donnees), 30000)).data || {}; }
   catch (e) {
     const c = String((e && e.code) || '').replace('functions/', '');
     if (['invalid-argument', 'failed-precondition', 'permission-denied', 'not-found', 'unauthenticated'].includes(c) && e.message) throw erreur(e.message);
     if (c === 'deadline-exceeded' || c === 'unavailable') throw erreur('Le serveur ne répond pas : vérifie ta connexion.');
-    throw erreur("Le paiement n'a pas pu s'ouvrir. Réessaie dans un moment.");
+    throw erreur(defaut);
   }
+}
+
+/* ---------- Rappels des tâches : ce téléphone reçoit les notifications du serveur (21 décembre 2026) ----------
+   L'abonnement Web Push du téléphone est gardé dans utilisateurs/{uid}/appareils/{id} ; le serveur (rappelsTaches)
+   y envoie les rappels. Sur iPhone, seulement depuis l'icône de l'écran d'accueil (iOS 16.4 et plus). */
+const pushPossible = () => 'serviceWorker' in navigator && 'PushManager' in window && typeof Notification !== 'undefined';
+const b64u = s => { const b = atob((s + '==='.slice((s.length + 3) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function idAppareil(endpoint) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint));
+  return [...new Uint8Array(h)].slice(0, 20).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+// à appeler depuis un appui (la demande d'autorisation doit suivre un geste)
+async function activerRappels() {
+  if (!U) throw erreur('Connecte-toi d\'abord.');
+  if (!pushPossible()) throw erreur('ios-icone');
+  const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+  if (perm !== 'granted') throw erreur("Le téléphone a refusé les notifications : autorise-les pour EquiValdi dans ses réglages, puis réessaie.");
+  const { cle } = await appelServeur('notifCle', {}, "Les rappels n'ont pas pu être activés. Réessaie dans un moment.");
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(cle) });
+  const j = sub.toJSON();
+  await setDoc(doc(fs, 'utilisateurs', U.uid, 'appareils', await idAppareil(j.endpoint)),
+    { abonnement: { endpoint: j.endpoint, keys: j.keys || {} }, appareil: navigator.userAgent.slice(0, 160), le: Date.now() });
+  return true;
+}
+async function rappelsActifs() {
+  if (!pushPossible() || Notification.permission !== 'granted') return false;
+  try { const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription()); } catch (e) { return false; }
 }
 // la page de paiement Stripe (ou le portail, si l'écurie est déjà abonnée et change de formule)
 async function payerStripe(formule, offre, options = {}) {
@@ -1763,7 +1792,7 @@ window.EQ = {
     if (await estMembre(inv.structure)) throw erreur(inv.structureNom ? `Tu fais déjà partie ${deNom(inv.structureNom)}.` : 'Tu fais déjà partie de cette écurie.');
     return rejoindreInv(inv);
   },
-  quitter, supprimerEcurie, transfererVersMienne, creerTransfert, lireTransfert, transfertRecu,
+  quitter, supprimerEcurie, activerRappels, rappelsActifs, pushPossible, transfererVersMienne, creerTransfert, lireTransfert, transfertRecu,
   renommer,
   passerGerance,
   inviterLien: async role => {

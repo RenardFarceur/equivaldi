@@ -1,5 +1,5 @@
 /* EquiValdi : garde l'appli disponible sans réseau. Les données passent par Firebase, qui a son propre cache. */
-const VERSION = 'equivaldi-20261217090554';
+const VERSION = 'equivaldi-20261221200530';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png',
   './fonts/outfit-latin-400-normal.woff2', './fonts/outfit-latin-500-normal.woff2', './fonts/outfit-latin-600-normal.woff2',
   './fonts/barlow-condensed-latin-500-normal.woff2', './fonts/barlow-condensed-latin-600-normal.woff2'];
@@ -33,11 +33,22 @@ self.addEventListener('fetch', e => {
   }));
 });
 
-// une notification touchée (78-activites.js) : on revient sur l'appli, ou on l'ouvre
+// un rappel de tâche envoyé par le serveur (functions/lib/rappels.js), même appli fermée
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'EquiValdi', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'EquiValdi', {
+    body: d.body || '', tag: d.tag || 'equivaldi', renotify: true,
+    icon: './icons/icon-192.png', badge: './icons/icon-192.png', data: { url: d.url || './' },
+  }));
+});
+// une notification touchée : on revient sur l'appli (sur la tâche s'il y en a une), ou on l'ouvre
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
     const c = l.find(x => 'focus' in x);
-    return c ? c.focus() : self.clients.openWindow('./');
+    if (c) { c.postMessage({ type: 'ouvrir', url }); return c.focus(); }
+    return self.clients.openWindow(url);
   }));
 });

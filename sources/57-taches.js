@@ -3,7 +3,8 @@
 function tacheSub(tk, e) {
   const pre = tk.preId ? get('pres', tk.preId) : null, h = tk.horseId ? cheval(tk.horseId) : null;
   const qui = tk.resp && pKey(tk.resp) ? (estMoi(tk.resp) ? 'Pour toi' : 'Pour ' + nomCourt(tk.resp)) : '';
-  const where = [qui, pre ? pre.nom : '', h ? h.nom : ''].filter(Boolean).join(' · ');
+  const rap = monRappel(tk);
+  const where = [qui, pre ? pre.nom : '', h ? h.nom : '', rap && !e.done ? 'Rappel ' + hhmmTxt(rap) : ''].filter(Boolean).join(' · ');
   let st;
   if (e.done) st = faitTxt(e.last) + (e.n > 1 && e.next ? ` · à refaire ${dRel(e.next)}` : '');
   else if (tk.freq === 'une') st = e.due ? (e.days < 0 ? `En retard de ${nJ(-e.days)}` : `À faire ${dRel(e.due)}`) : 'À faire';
@@ -239,6 +240,7 @@ function formTache(id, pre = {}) {
     ${pickPerson('resp', "Qui s'en charge", tk.resp || null, { autre: false, hint: "Facultatif. Vide : toute l'équipe." })}
     ${grp('Effort', chips('effort', EFFORTS.map(x => ({ v: x.id, l: x.label })), tk.effort || 'normal'), '<span id="w_pts"></span>')}
     ${fld('Consignes', area('f_notes', tk.notes, 'rows="2" placeholder="ex. 2 rounds dans le râtelier, vérifier le niveau d\'eau"'))}
+    ${rappelChamp(tk)}
     ${hist}`;
   openSheet(ex ? 'Tâche' : 'Nouvelle tâche', body, {
     focus: ex ? null : '#f_titre',
@@ -271,8 +273,10 @@ function formTache(id, pre = {}) {
       const date = freq === 'une' ? val('f_date') : '';
       Object.assign(tk, { titre, freq, n, date: validISO(date) ? date : null, preId: document.querySelector('[data-chips="pre"]') ? chipVal(f, 'pre') : (tk.preId || null), horseId: chipVal(f, 'h'), resp: readPerson('resp'), effort: chipVal(f, 'effort') || 'normal', notes: val('f_notes') });
       if (!Array.isArray(tk.fait)) tk.fait = [];
+      const rap = rappelLire(tk);   // mon rappel : ajouté, changé ou retiré (82-rappels.js)
       put('taches', tk);
       toast(ex ? 'Tâche enregistrée' : 'Tâche ajoutée');
+      if (rap) rappelActiver(rap);
     },
     onDelete: ex ? () => {
       const prev = clone(ex);

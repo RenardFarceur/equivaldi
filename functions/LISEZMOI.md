@@ -84,3 +84,20 @@ cd ~/equivaldi && git pull && cd functions && npm ci && npx firebase-tools deplo
 4. Pages légales : la société, la TVA, le renouvellement automatique, la résiliation en ligne, le droit de rétractation.
 
 Le bac à sable et le réel ne se mélangent pas : les fonctions ignorent les événements de l'autre mode, et chaque mode a ses collections (`stripe_test_*`, `stripe_live_*`).
+
+
+## Rappels des tâches (notifications, 21 décembre 2026)
+
+Une seule fois, dans Google Cloud Shell :
+
+```sh
+cd ~/equivaldi && git pull && cd functions && npm ci
+node outils/vapid.mjs
+npx firebase-tools functions:secrets:set VAPID_PRIVEE --data-file ~/vapid-privee.txt --project equivaldi && rm ~/vapid-privee.txt
+cd .. && npx firebase-tools deploy --only firestore:rules,firestore:indexes,functions --project equivaldi
+```
+
+- `outils/vapid.mjs` crée les clés des notifications : la publique va dans `functions/.env.equivaldi`, la privée dans un fichier à ranger dans le coffre puis à effacer. Ne pas le relancer ensuite (les téléphones devraient se réactiver) ; il refuse sans `--nouvelles`.
+- Le déploiement crée une tâche planifiée Cloud Scheduler (`rappelsTaches`, toutes les 15 minutes) ; 3 tâches planifiées sont gratuites par compte.
+- L'index `taches.rappelH` (groupe de collections) peut mettre quelques minutes à se construire : les premiers rappels peuvent manquer pendant ce temps.
+- Journal : `npx firebase-tools functions:log --only rappelsTaches --project equivaldi -n 30`.

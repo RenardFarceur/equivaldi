@@ -474,7 +474,7 @@ function notifsHtml() {
     ${peutGererActivites() ? ligne('inscriptions', 'Inscriptions', "Quand quelqu'un s'inscrit ou se désinscrit d'un cours ou d'un concours") : ''}
     ${ligne('activites', 'Nouveaux cours et concours', "Quand l'écurie en propose un")}
     ${tel ? `<button type="button" class="row sw-row" role="switch" aria-checked="${notifTelOn()}" data-act="notif-tel">${lead('phone')}<div class="row-main"><div class="row-t">Aussi sur ce téléphone</div><div class="row-s">Une notification tant que l'appli est ouverte, même en arrière-plan</div></div><span class="sw-t" aria-hidden="true"><i></i></span></button>` : ''}
-  </div><p class="note">Les nouveautés s'affichent sur l'accueil et sur l'onglet Activités. Appli fermée, le téléphone ne prévient pas encore : ça viendra avec les notifications par serveur.</p>`);
+  </div><p class="note">Les nouveautés s'affichent sur l'accueil et sur l'onglet Activités. Appli fermée, seuls les rappels des tâches arrivent sur le téléphone (Réglages › Rappels des tâches).</p>`);
 }
 ACT['notif-onoff'] = d => {
   const f = maFiche();
