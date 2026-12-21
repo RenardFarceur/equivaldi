@@ -1417,6 +1417,12 @@ async function activerRappels() {
     { abonnement: { endpoint: j.endpoint, keys: j.keys || {} }, appareil: navigator.userAgent.slice(0, 160), le: Date.now() });
   return true;
 }
+// tout de suite, à tous mes appareils inscrits : pour vérifier que les rappels arrivent
+async function notifEssai() {
+  if (!U) throw erreur('Connecte-toi d\'abord.');
+  if (pushPossible() && Notification.permission === 'granted') await activerRappels();   // ce téléphone, réinscrit au passage
+  return appelServeur('notifEssai', {}, "L'essai n'a pas pu partir. Réessaie dans un moment.");
+}
 async function rappelsActifs() {
   if (!pushPossible() || Notification.permission !== 'granted') return false;
   try { const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription()); } catch (e) { return false; }
@@ -1792,7 +1798,7 @@ window.EQ = {
     if (await estMembre(inv.structure)) throw erreur(inv.structureNom ? `Tu fais déjà partie ${deNom(inv.structureNom)}.` : 'Tu fais déjà partie de cette écurie.');
     return rejoindreInv(inv);
   },
-  quitter, supprimerEcurie, activerRappels, rappelsActifs, pushPossible, transfererVersMienne, creerTransfert, lireTransfert, transfertRecu,
+  quitter, supprimerEcurie, activerRappels, rappelsActifs, pushPossible, notifEssai, transfererVersMienne, creerTransfert, lireTransfert, transfertRecu,
   renommer,
   passerGerance,
   inviterLien: async role => {

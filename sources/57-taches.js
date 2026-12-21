@@ -276,7 +276,7 @@ function formTache(id, pre = {}) {
       const rap = rappelLire(tk);   // mon rappel : ajouté, changé ou retiré (82-rappels.js)
       put('taches', tk);
       toast(ex ? 'Tâche enregistrée' : 'Tâche ajoutée');
-      if (rap) rappelActiver(rap);
+      if (rap) rappelActiver(rap, tk);
     },
     onDelete: ex ? () => {
       const prev = clone(ex);

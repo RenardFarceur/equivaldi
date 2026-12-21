@@ -107,5 +107,28 @@ export const rappelsTaches = onSchedule({ schedule: 'every 15 minutes', timeZone
     push: (sub, charge) => webpush.sendNotification(sub, charge, { TTL: 3600, urgency: 'high' }),
     log: logger,
   });
-  if (r.taches) logger.info('rappels', r);
+  logger.info('rappels', r);   // à chaque passage, pour vérifier que le planificateur tourne
+});
+
+// une notification d'essai, tout de suite, à tous mes téléphones (Réglages › Rappels des tâches)
+export const notifEssai = onCall({ cors: appels.cors, secrets: [VAPID_PRIVEE] }, async request => {
+  const { uid } = qui(request);
+  const pub = VAPID_PUBLIQUE.value(), priv = String(VAPID_PRIVEE.value() || '').trim();
+  if (!pub || !priv) throw new HttpsError('failed-precondition', 'Les rappels ne sont pas encore activés sur le serveur.');
+  webpush.setVapidDetails(CONTACT, pub, priv);
+  const app = await getFirestore().collection('utilisateurs').doc(uid).collection('appareils').get();
+  if (app.empty) throw new HttpsError('failed-precondition', "Aucun téléphone n'est inscrit : touche d'abord « Activer sur ce téléphone ».");
+  const charge = JSON.stringify({ title: 'EquiValdi · essai', body: 'Les rappels arrivent bien sur cet appareil.', tag: 'essai', url: './' });
+  let ok = 0; const refus = [];
+  for (const a of app.docs) {
+    const sub = a.data().abonnement;
+    try { await webpush.sendNotification(sub, charge, { TTL: 600, urgency: 'high' }); ok++; }
+    catch (e) {
+      const code = e && e.statusCode;
+      refus.push(code || 'erreur');
+      if (code === 404 || code === 410) await a.ref.delete();
+      logger.warn('rappels: essai refusé', { code, message: e && e.message, corps: e && String(e.body || '').slice(0, 200) });
+    }
+  }
+  return { appareils: app.size, envoyes: ok, refus };
 });
