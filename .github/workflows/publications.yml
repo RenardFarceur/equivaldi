@@ -1,0 +1,46 @@
+name: Publications réseaux sociaux
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+    inputs:
+      verifier:
+        description: Seulement tester la connexion à Facebook et Instagram
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: publications
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    env:
+      META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+      META_JETON: ${{ secrets.META_JETON }}
+      PUBLICATION_ACTIVE: ${{ vars.PUBLICATION_ACTIVE }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tester la connexion
+        if: inputs.verifier
+        run: node publications/publier.mjs verifier
+      - name: Préparer la mémoire des publications
+        if: ${{ !inputs.verifier }}
+        run: |
+          git config --global user.name "publications"
+          git config --global user.email "publications@users.noreply.github.com"
+          if git ls-remote --exit-code origin publications-etat >/dev/null; then
+            git fetch -q origin publications-etat
+            git worktree add -q "$RUNNER_TEMP/etat" FETCH_HEAD
+          else
+            git worktree add -q --detach "$RUNNER_TEMP/etat"
+            git -C "$RUNNER_TEMP/etat" checkout -q --orphan publications-etat
+            git -C "$RUNNER_TEMP/etat" rm -rqf .
+          fi
+          echo "DOSSIER_ETAT=$RUNNER_TEMP/etat" >> "$GITHUB_ENV"
+      - name: Publier
+        if: ${{ !inputs.verifier }}
+        run: node publications/publier.mjs
