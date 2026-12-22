@@ -10,7 +10,7 @@ function ccard(c, showHorse = true) {
   let res = '';
   if (past) {
     if (c.statut === 'forfait') res = '<span class="pill">Forfait</span>';
-    else if (c.rang) res = `<span class="rank">${ordinal(Number(c.rang))}${c.partants ? `<small> / ${c.partants}</small>` : ''}</span>`;
+    else if (c.rang) res = `<span class="rank">${ordinal(Number(c.rang))}${c.partants ? `<small> / ${esc(c.partants)}</small>` : ''}</span>`;
     else if (!hasResult(c)) res = '<span class="pill info">À saisir</span>';
   }
   const hc = showHorse && h ? hchip(h) : '';

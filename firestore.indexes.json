@@ -22,6 +22,21 @@
           "queryScope": "COLLECTION_GROUP"
         }
       ]
+    },
+    {
+      "collectionGroup": "mesures",
+      "fieldPath": "n",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mesures",
+      "fieldPath": "d",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "mesures",
+      "fieldPath": "roles",
+      "indexes": []
     }
   ]
 }

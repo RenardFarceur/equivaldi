@@ -101,3 +101,9 @@ cd .. && npx firebase-tools deploy --only firestore:rules,firestore:indexes,func
 - Le déploiement crée une tâche planifiée Cloud Scheduler (`rappelsTaches`, toutes les 15 minutes) ; 3 tâches planifiées sont gratuites par compte.
 - L'index `taches.rappelH` (groupe de collections) peut mettre quelques minutes à se construire : les premiers rappels peuvent manquer pendant ce temps.
 - Journal : `npx firebase-tools functions:log --only rappelsTaches --project equivaldi -n 30`.
+
+## Mesure d'usage et ménage (22 décembre 2026)
+
+- `mesurer` : reçoit les totaux anonymes de l'appli et les additionne dans `mesures/{jour}` (`lib/mesures.js`). L'identifiant de la personne n'est ni enregistré ni journalisé.
+- Ménage chaque nuit à 3 h, dans `rappelsTaches` : transferts de chevaux expirés depuis une semaine, mesures de plus de 25 mois.
+- Déploiement : `npx firebase-tools deploy --only firestore:rules,firestore:indexes,functions --project equivaldi`.

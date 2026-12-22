@@ -50,6 +50,21 @@ function parseNum(s) {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const clone = o => JSON.parse(JSON.stringify(o));
+/* Données venues d'ailleurs (base, sauvegarde, cheval transféré) : les identifiants, codes et nombres servent tels quels
+   dans la page. On y retire ce qui pourrait devenir du code ; les textes libres, eux, passent toujours par esc(). */
+const idOk = id => typeof id === 'string' && id.length <= 200 && id !== '__proto__' && !/[<>"'`&\s\\]/.test(id);
+const CHAMP_TECH = /(^|[a-z])([iI]d|[uU]id)$|^(hid|pid|aid|sid|nb|n|partants|rang|taille|type|statut|sens|balle|article|couleur|role|prix|qte|poids|date|debut|fin|echeance|rappel|jusqua|genre|ic|tint|x|y|w|h)$/;
+function saine(v, cle = '', prof = 0) {
+  if (typeof v === 'string') {
+    if (cle === 'photo') return PHOTO_RE.test(v) ? v : '';
+    return CHAMP_TECH.test(cle) && /[<>"`]/.test(v) ? v.replace(/[<>"`]/g, '') : v;
+  }
+  if (!v || typeof v !== 'object') return v;
+  if (prof > 20) return null;
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = saine(v[i], cle, prof + 1); return v; }
+  for (const k of Object.keys(v)) { if (k === '__proto__' || /[<>"`]/.test(k)) delete v[k]; else v[k] = saine(v[k], k, prof + 1); }
+  return v;
+}
 const byName = (a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr', { sensitivity: 'base' });
 const pl = (n, s, p) => (Math.abs(n) >= 2 ? (p || s + 's') : s);
 /* « Célia », « Célia et Marie », « Célia, Marie et Léa » */

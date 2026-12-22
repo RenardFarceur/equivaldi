@@ -90,7 +90,14 @@ service cloud.firestore {
       allow read, write: if connecte() && uid == moi();
       // les téléphones qui reçoivent les rappels des tâches (21 décembre 2026) : chacun les siens
       match /appareils/{id} {
-        allow read, write: if connecte() && uid == moi();
+        allow read, delete: if connecte() && uid == moi();
+        // une vraie adresse de notification, de taille raisonnable (le serveur vérifie en plus le service : functions/lib/rappels.js)
+        allow create, update: if connecte() && uid == moi()
+          && request.resource.data.keys().hasOnly(['abonnement', 'appareil', 'le'])
+          && request.resource.data.abonnement.endpoint is string
+          && request.resource.data.abonnement.endpoint.matches('https://.+')
+          && request.resource.data.abonnement.endpoint.size() <= 1000
+          && texte(request.resource.data, 'appareil', 200);
       }
     }
 
@@ -178,7 +185,9 @@ service cloud.firestore {
       match /messages/{id} {
         allow read: if equipier(sid);
         allow get, list: if membre(sid) && resource.data.proprio == moi();
-        allow create: if (editeur(sid) || (membre(sid) && request.resource.data.proprio == moi() && request.resource.data.de.uid == moi()
+        // chacun signe de son nom : l'équipe ne peut pas écrire à la place du propriétaire, ni l'inverse
+        allow create: if ((editeur(sid) && request.resource.data.de.uid == moi() && request.resource.data.de.role != 'proprio')
+            || (membre(sid) && request.resource.data.proprio == moi() && request.resource.data.de.uid == moi() && request.resource.data.de.role == 'proprio'
               && exists(/databases/$(database)/documents/structures/$(sid)/partages/$(request.resource.data.hid))
               && get(/databases/$(database)/documents/structures/$(sid)/partages/$(request.resource.data.hid)).data.proprio == moi()))
           && request.resource.data.keys().hasOnly(['id', 'hid', 'proprio', 'de', 'texte', 'le', 'luEcurie', 'luProprio', 'creePar', 'maj'])
@@ -260,7 +269,8 @@ service cloud.firestore {
       allow delete: if connecte() && resource.data.par == moi();
       match /elements/{id} {
         allow read, write: if admin();
-        allow get, list: if connecte() && get(transfert(code)).data.expire > maintenant();
+        // une fois le cheval reçu, son carnet ne se lit plus avec le code
+        allow get, list: if connecte() && get(transfert(code)).data.expire > maintenant() && absent(get(transfert(code)).data, 'recuPar');
         allow create: if connecte() && get(transfert(code)).data.par == moi() && absent(get(transfert(code)).data, 'recuPar');
         allow delete: if connecte() && get(transfert(code)).data.par == moi();
       }
@@ -338,6 +348,11 @@ service cloud.firestore {
       allow update: if connecte() && resource.data.uid == moi() && seulement(['vuLe']) && request.resource.data.vuLe is int;
       // et efface ses messages (suppression de son compte)
       allow delete: if connecte() && resource.data.uid == moi();
+    }
+
+    // ---------- Mesure d'usage anonyme (22 décembre 2026) : des totaux par jour, écrits par le serveur seul ----------
+    match /mesures/{jour} {
+      allow read: if admin();
     }
 
     // ---------- Ancien carnet (racine) : lecture seule pour ses membres ----------

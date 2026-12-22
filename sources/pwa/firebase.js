@@ -3,14 +3,14 @@
    à plusieurs écuries, avec un rôle dans chacune. Les règles (firestore.rules) font respecter la séparation. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendEmailVerification, sendPasswordResetEmail, signOut, updateProfile,
   deleteUser, reauthenticateWithCredential, EmailAuthProvider
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
   initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, setDoc, deleteDoc, getDoc, getDocs, getDocFromServer, getDocsFromServer, getCountFromServer,
-  onSnapshot, updateDoc, query, where, writeBatch, deleteField
+  onSnapshot, updateDoc, query, where, writeBatch, deleteField, terminate, clearIndexedDbPersistence
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
 const firebaseConfig = {
@@ -23,7 +23,8 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+// mêmes gardes de session que getAuth, sans le module de connexion par fenêtre : rien n'est chargé chez apis.google.com
+const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
 auth.languageCode = 'fr';
 let fs;
 try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
@@ -290,10 +291,11 @@ const escH = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 const MSG = {
   'auth/invalid-credential': 'Adresse ou mot de passe incorrect.',
   'auth/wrong-password': 'Mot de passe incorrect.',
-  'auth/user-not-found': 'Aucun compte avec cette adresse : crée-le d\'abord.',
+  'auth/user-not-found': 'Adresse ou mot de passe incorrect.',
   'auth/email-already-in-use': 'Un compte existe déjà avec cette adresse : connecte-toi.',
   'auth/invalid-email': 'Cette adresse e-mail n\'est pas valide.',
-  'auth/weak-password': 'Le mot de passe doit faire au moins 6 caractères.',
+  'auth/weak-password': 'Le mot de passe doit faire au moins 10 caractères.',
+  'auth/password-does-not-meet-requirements': 'Le mot de passe doit faire au moins 10 caractères.',
   'auth/too-many-requests': 'Trop d\'essais. Patiente quelques minutes puis réessaie.',
   'auth/network-request-failed': 'Pas de connexion internet. Réessaie avec du réseau.'
 };
@@ -302,6 +304,7 @@ function show(html, bind) {
   $a().hidden = false;
   document.body.classList.add('lock');
   body().innerHTML = html;
+  $a().classList.remove('avec-vitrine');
   $a().scrollTop = 0;
   if (bind) bind(body());
 }
@@ -339,6 +342,7 @@ function ecranConnexion() {
       ${lis(K.invitation) ? '' : blocExemple}
       ${liensLegaux}
     </form>`, root => {
+    $a().classList.add('avec-vitrine');   // la présentation de l'appli, sous la connexion (site/vitrine.html)
     lierExemple(root);
     root.querySelector('#aForm').addEventListener('submit', e => {
       e.preventDefault();
@@ -362,7 +366,7 @@ function ecranCreation() {
       ${noteInvitation()}
       ${field('aNom', 'Prénom', 'text', 'autocomplete="given-name" autocapitalize="words" required')}
       ${field('aMail', 'Adresse e-mail', 'email', 'autocomplete="email" required')}
-      ${field('aPass', 'Mot de passe (6 caractères minimum)', 'password', 'autocomplete="new-password" required')}
+      ${field('aPass', 'Mot de passe (10 caractères minimum)', 'password', 'autocomplete="new-password" minlength="10" required')}
       <p class="hint">Si tu as été invitée ou invité par e-mail, utilise cette adresse.</p>
       <label class="check auth-cgu"><input type="checkbox" id="aCgu" required><span>J'accepte les ${lienLegal('conditions', "conditions d'utilisation")} et la ${lienLegal('confidentialite', 'politique de confidentialité')}.</span></label>
       ${errBox}
@@ -374,6 +378,7 @@ function ecranCreation() {
       e.preventDefault();
       const nom = root.querySelector('#aNom').value.trim();
       if (!nom) { setErr(root, 'Indique ton prénom.'); return; }
+      if (root.querySelector('#aPass').value.length < 10) { setErr(root, 'Choisis un mot de passe d\'au moins 10 caractères : quelques mots à la suite, c\'est plus facile à retenir.'); return; }
       if (!root.querySelector('#aCgu').checked) { setErr(root, "Coche la case pour accepter les conditions d'utilisation."); return; }
       ecris(CGU_LOCAL, { version: CONDITIONS, le: Date.now() });
       busy(root.querySelector('[type=submit]'), async () => {
@@ -1359,9 +1364,22 @@ async function deconnexion() {
   purgerEcuries();
   // nouvelle connexion : les invitations remises à plus tard seront reproposées
   try { ['equivaldi:plus-tard', K.avis, 'equivaldi:recharge'].forEach(k => sessionStorage.removeItem(k)); } catch (x) { /* rien */ }
+  await Promise.race([retirerAppareil().catch(() => {}), attendre(2500)]);
   await signOut(auth).catch(() => {});
+  await effacerCopieFirestore();
   location.reload();
 }
+// ce téléphone ne reçoit plus les rappels de la personne qui se déconnecte
+async function retirerAppareil() {
+  if (!U || !pushPossible()) return;
+  const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription();
+  if (!sub) return;
+  const ref = doc(fs, 'utilisateurs', U.uid, 'appareils', await idAppareil(sub.endpoint));
+  await sub.unsubscribe().catch(() => {});
+  await deleteDoc(ref);
+}
+// la copie du carnet gardée par Firestore sur ce téléphone (sans effet si l'appli est ouverte dans un autre onglet)
+const effacerCopieFirestore = () => Promise.race([terminate(fs).then(() => clearIndexedDbPersistence(fs)).catch(() => {}), attendre(3000)]);
 
 /* ---------- Abonnement : paiement fictif en attendant Shine ou Tebex ---------- */
 // La gérante abonne son écurie (1 mois ou 1 an), à la suite de l'essai ou de l'abonnement en cours.
@@ -1564,6 +1582,14 @@ async function reponsesSondage() {
   const q = await getDocs(collection(fs, 'sondage'));
   return q.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.le || 0) - (a.le || 0));
 }
+// mesure d'usage anonyme (83-mesures.js) : des totaux, envoyés à la fonction « mesurer »
+const mesurer = p => appelServeur('mesurer', p, 'mesure');
+// administration : les totaux par jour, depuis cette date
+async function mesures(depuis) {
+  exigerAdmin();
+  const q = await getDocs(query(collection(fs, 'mesures'), where('jour', '>=', String(depuis))));
+  return q.docs.map(d => d.data());
+}
 // administration : tous les messages, la réponse, le classement
 async function tousRetours() {
   exigerAdmin();
@@ -1743,7 +1769,7 @@ async function supprimerCompte(motDePasse) {
   SUPPRESSION = true;   // l'écran de connexion attend le rechargement (qui montre le message)
   await deleteUser(auth.currentUser);
   purgerEcuries();
-  try { ['carnet-ecurie:moi:v1', CGU_LOCAL, 'carnet-ecurie:ui:v1'].forEach(k => localStorage.removeItem(k)); Object.keys(localStorage).filter(k => k.startsWith('equivaldi:vu:')).forEach(k => localStorage.removeItem(k)); } catch (x) { /* rien */ }
+  try { ['carnet-ecurie:moi:v1', CGU_LOCAL, 'carnet-ecurie:ui:v1', 'equivaldi:mesures:v1'].forEach(k => localStorage.removeItem(k)); Object.keys(localStorage).filter(k => k.startsWith('equivaldi:vu:')).forEach(k => localStorage.removeItem(k)); } catch (x) { /* rien */ }
   avis(a.supprimees.length ? `Ton compte a été supprimé, avec ${a.supprimees.map(x => x.nom).join(', ')} et tout son carnet.` : 'Ton compte a été supprimé.');
   location.reload();
 }
@@ -1761,7 +1787,7 @@ function demarrerExemple() {
   Object.assign(window.EQ, {
     email: '', role: 'gerante', admin: false, demo: true, ecurie: Object.assign({}, OUV), ecuries: [], conditionsAFaire: false, reponses: 0,
     lien: () => location.origin + location.pathname, code: joli, tarif: TARIF,
-    carteFaite: async () => null,
+    carteFaite: async () => null, rappelsActifs: async () => false, pushPossible,
     invitations: async () => [],
     membres: async () => (typeof list === 'function' ? list('membres') : []).map(m => Object.assign({ uid: m.id, moi: m.id === 'ex-camille', email: '' }, m)),
     bon: async (uid, id, data) => { if (typeof bonLocal === 'function') bonLocal(uid, id, data); },
@@ -1786,6 +1812,7 @@ window.EQ = {
   toutesEcuries, equipeDe, gererAbonnement, ouvrirAdmin, quitterAdmin,
   demanderCarte, carteFaite,
   partages, ecrirePartage, effacerPartage, releves, ecrireReleve,
+  mesurer, mesures,
   envoyerRetour, mesRetours, retourVu, tousRetours, reponsesSondage, repondreRetour, classerRetour,
   accepterConditions, analyseSuppression, mesDonnees, supprimerCompte,
   conditions: CONDITIONS, legal: LEGAL, demo: false, reponses: 0, conditionsAFaire: false,

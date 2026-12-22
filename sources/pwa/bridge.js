@@ -1,4 +1,6 @@
 /* Pont hors Claude : même interface que window.claude, servie par Firebase (voir firebase.js) */
+// l'appli ne s'affiche jamais dans la page d'un autre site (protection contre les clics détournés)
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; throw new Error('EquiValdi ne s\'ouvre pas dans une autre page.'); }
 window.EQ_MODE = true;
 window.EQ_VERSION = '__VERSION__';
 window.claude = (() => {

@@ -12,7 +12,7 @@ const balleRow = b => `<div class="row" data-bid="${esc(b.id)}"><input class="ri
 
 VIEWS.reglages = () => {
   // propriétaire en pension : son écurie, son compte, les messages, rien des réglages du carnet
-  if (estProprio() || estCavalier()) return { title: 'Réglages', eyebrow: 'EquiValdi', html: monEcurieHtml() + installerHtml() + rappelsReglagesHtml() + (estCavalier() ? '' : equipeHtml()) + notifsHtml() + retoursHtml() + aProposHtml(), fab: null };
+  if (estProprio() || estCavalier()) return { title: 'Réglages', eyebrow: 'EquiValdi', html: monEcurieHtml() + installerHtml() + rappelsReglagesHtml() + (estCavalier() ? '' : equipeHtml()) + notifsHtml() + retoursHtml() + mesuresReglageHtml() + aProposHtml(), fab: null };
   const C = cfg(), t = todayISO();
   let fin = `${t.slice(0, 4)}-${C.finSaison}`;
   if (!validISO(fin) || fin <= t) fin = `${+t.slice(0, 4) + 1}-${C.finSaison}`;
@@ -40,7 +40,7 @@ VIEWS.reglages = () => {
   const nEx = exCount();
   if (gerant) html += section('Données', `<div class="btnrow">${nEx ? `<button type="button" class="btn" data-act="clear-ex" data-confirm="Confirmer">Effacer les ${nEx} exemples</button>` : ''}<button type="button" class="btn danger" data-act="wipe" data-confirm="Vraiment tout effacer ?">${ic('trash', 'sm')}Tout effacer</button></div>
     <p class="note">Efface les données pour toutes les personnes qui partagent le carnet.</p>`);
-  html += retoursHtml() + aProposHtml();
+  html += retoursHtml() + mesuresReglageHtml() + aProposHtml();
   return { title: 'Réglages', eyebrow: 'EquiValdi', html, fab: null };
 };
 ACT['add-balle'] = () => {
@@ -104,7 +104,7 @@ document.addEventListener('change', e => {
     let d = null;
     try { d = JSON.parse(r.result); } catch (err) { d = null; }
     if (!d || d.app !== 'carnet-ecurie') { toast("Ce fichier n'est pas une sauvegarde du carnet d'écurie.", { danger: true }); return; }
-    confirmImport(d);
+    confirmImport(saine(d));
   };
   r.readAsText(file);
   e.target.value = '';

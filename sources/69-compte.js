@@ -75,7 +75,7 @@ function aProposHtml() {
 
 /* Accueil : les comptes créés avant les conditions d'utilisation les acceptent une fois */
 function bandeauConditions() {
-  if (!compteOk() || !EQ.conditionsAFaire) return '';
+  if (!compteOk() || !EQ.conditionsAFaire) return bandeauMesures();   // 83-mesures.js
   const L = EQ.legal;
   return `<div class="banner pile">${ic('info')}<div class="row-main"><b>Conditions d'utilisation</b><span class="small">EquiValdi a maintenant des <a href="${esc(L.conditions)}" target="_blank" rel="noopener">conditions d'utilisation et de vente</a> et une <a href="${esc(L.confidentialite)}" target="_blank" rel="noopener">politique de confidentialité</a>. Prends un moment pour les lire.</span></div>
     <button type="button" class="btn small primary" data-act="cgu-ok">J'ai lu et j'accepte</button></div>`;

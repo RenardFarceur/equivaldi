@@ -22,8 +22,10 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     // la page : réseau d'abord pour recevoir les mises à jour, cache sans réseau
     // « no-cache » : toujours redemander la page au serveur (sinon le cache du navigateur peut garder l'ancienne version plusieurs minutes)
-    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { const c = r.clone(); caches.open(VERSION).then(x => x.put('./index.html', c)); return r; })
-      .catch(() => caches.match('./index.html')));
+    // seule la page de l'appli est gardée sous « index.html » : une page de présentation ou légale ne doit pas prendre sa place
+    const appli = u.pathname === '/' || u.pathname.endsWith('/index.html');
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then(x => x.put(appli ? './index.html' : u.pathname, c)); } return r; })
+      .catch(() => appli ? caches.match('./index.html') : caches.match(u.pathname).then(r => r || caches.match('./index.html'))));
     return;
   }
   // scripts, polices, icônes : cache d'abord, rafraîchi en arrière-plan

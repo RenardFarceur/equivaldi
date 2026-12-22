@@ -47,6 +47,18 @@ export function message(tk, { ecurie = '', cheval = '', pre = '' } = {}) {
   };
 }
 
+/* L'adresse d'envoi est écrite par le téléphone dans son propre document : on n'envoie qu'aux vrais services de
+   notification des navigateurs, jamais à une adresse choisie par quelqu'un (22 décembre 2026). */
+const SERVICES = [/^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^([a-z0-9-]+\.)*push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
+export const APPAREILS_MAX = 10;   // par personne, les plus récents
+export function adresseSure(sub) {
+  if (!sub || typeof sub.endpoint !== 'string' || sub.endpoint.length > 1000) return false;
+  try { const u = new URL(sub.endpoint); return u.protocol === 'https:' && !u.port && !u.username && SERVICES.some(r => r.test(u.hostname)); }
+  catch (e) { return false; }
+}
+export const appareilsSurs = docs => docs.filter(a => adresseSure(a.data().abonnement))
+  .sort((a, b) => (Number(b.data().le) || 0) - (Number(a.data().le) || 0)).slice(0, APPAREILS_MAX);
+
 /* Un passage : db (firebase-admin), push(appareil, charge) → envoie ou lève une erreur avec statusCode. */
 export async function envoyerRappels({ db, push, t = Date.now(), log = console }) {
   const { jour, creneau } = maintenantParis(t);
@@ -75,9 +87,8 @@ export async function envoyerRappels({ db, push, t = Date.now(), log = console }
       // seulement si la personne fait toujours partie de l'écurie
       if (!(await st.collection('membres').doc(uid).get()).exists) continue;
       const app = await db.collection('utilisateurs').doc(uid).collection('appareils').get();
-      for (const a of app.docs) {
+      for (const a of appareilsSurs(app.docs)) {
         const sub = a.data().abonnement;
-        if (!sub || !sub.endpoint) continue;
         try { await push(sub, charge); envoyes++; }
         catch (e) {
           // abonnement expiré ou retiré : on oublie cet appareil

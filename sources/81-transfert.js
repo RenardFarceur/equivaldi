@@ -115,6 +115,10 @@ ACT['cheval-recevoir'] = () => {
   });
 };
 function recevoirSheet(t) {
+  // le carnet vient d'une autre écurie : nettoyé avant d'être affiché ou enregistré
+  t = saine(clone(t));
+  if (!t.cheval || !idOk(t.cheval.id)) { closeSheet(); toast('Ce transfert est illisible : demande un nouveau code.', { danger: true }); return false; }
+  t.elements = (t.elements || []).filter(e => e && COLS_CHEVAL.includes(e.col) && e.data && idOk(e.data.id));
   const h = t.cheval || {}, ouv = ecurieOuverte() || {};
   const limite = !premium() && chevauxActifs() >= ABO.chevaux;
   let arme = false;

@@ -134,11 +134,13 @@ function go(tab) {
   if (!ongletVisible(tab)) tab = 'accueil';
   if (nav.tab === tab && !nav.stack.length) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
   nav.tab = tab; nav.stack = []; ui.tab = tab; saveUi();
+  mesure('e', tab);
   entree = 'tab'; render(); window.scrollTo(0, 0);
 }
 function push(view, params = {}) {
   (nav.stack[nav.stack.length - 1] || nav).savedY = window.scrollY;
   nav.stack.push(Object.assign({ view }, params));
+  mesure('e', view);
   entree = 'push'; render(); window.scrollTo(0, 0);
 }
 function back() {
@@ -425,6 +427,7 @@ document.addEventListener('click', e => {
   e.preventDefault();
   if (sync.readOnly && WRITE_ACTS.has(t.dataset.act)) { toast(roMsg(), { danger: true }); return; }
   if (t.dataset.confirm && !t.classList.contains('armed')) { arm(t); return; }
+  mesureBouton(t.dataset);   // 83-mesures.js : quels boutons servent
   fn(t.dataset, t);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });

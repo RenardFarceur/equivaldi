@@ -59,10 +59,10 @@ async function connectUser() {
 async function resync(op) {
   if (!DB) return;
   try {
-    if (op.coll === 'config') { const s = await DB.doc('config/' + op.id).get(), v = s.exists ? clone(s.data()) : null; if (op.id === 'carte') S.carte = v; else S.cfg = v; }
+    if (op.coll === 'config') { const s = await DB.doc('config/' + op.id).get(), v = s.exists ? saine(clone(s.data())) : null; if (op.id === 'carte') S.carte = v; else S.cfg = v; }
     else {
       const s = await DB.collection(op.coll).doc(op.id).get();
-      if (s.exists) { const o = clone(s.data()); o.id = s.id; S[op.coll][op.id] = o; } else delete S[op.coll][op.id];
+      if (s.exists) { const o = saine(clone(s.data())); o.id = s.id; S[op.coll][op.id] = o; } else delete S[op.coll][op.id];
     }
     dataV++;
     saveCache();
@@ -125,6 +125,7 @@ function put(coll, obj) {
   const o = clone(obj);
   if (!o.id) o.id = uid();
   // qui a ajouté la fiche : sert au fil de l'équipe
+  if (coll !== 'membres' && !restauration && !S[coll][o.id]) mesure('c', coll);   // 83-mesures.js
   if (coll !== 'membres' && !restauration && !S[coll][o.id] && !o.creePar) o.creePar = Object.assign(moiRef(), { t: Date.now() });
   o.maj = Date.now();
   crotAvant();
@@ -216,7 +217,7 @@ async function flush() {
 function onSnap(coll, snap) {
   const partial = snap.metadata && snap.metadata.fromCache;
   const next = partial ? Object.assign({}, S[coll]) : {};
-  snap.docs.forEach(d => { if (d.exists) { const o = clone(d.data()); o.id = d.id; next[d.id] = o; } });
+  snap.docs.forEach(d => { if (d.exists && idOk(d.id)) { const o = saine(clone(d.data())); o.id = d.id; next[d.id] = o; } });
   S[coll] = next;
   dataV++;
   outbox.filter(o => o.coll === coll).forEach(applyOp);
@@ -243,7 +244,7 @@ function subscribeCfg(id = 'reglages', cle = 'cfg') {
     try {
       DB.doc('config/' + id).onSnapshot(snap => {
         if (outbox.some(o => o.k === 'config/' + id)) return;
-        if (snap.exists) S[cle] = clone(snap.data());
+        if (snap.exists) S[cle] = saine(clone(snap.data()));
         else if (!(snap.metadata && snap.metadata.fromCache)) S[cle] = null;
         dataV++;
         saveCache();

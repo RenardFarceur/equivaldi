@@ -12,13 +12,14 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import * as logger from 'firebase-functions/logger';
 import { initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import Stripe from 'stripe';
 import * as webpushNs from 'web-push';
 const webpush = webpushNs.default || webpushNs;
 import { creerServices } from './lib/services.js';
-import { envoyerRappels, FUSEAU } from './lib/rappels.js';
+import { envoyerRappels, appareilsSurs, FUSEAU } from './lib/rappels.js';
+import { compter, menage } from './lib/mesures.js';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 5 });
@@ -60,7 +61,7 @@ const enveloppe = fn => async request => {
     throw new HttpsError('internal', "Le paiement n'a pas pu s'ouvrir. Réessaie dans un moment.");
   }
 };
-const appels = { secrets: [STRIPE_CLE], cors: [/^https:\/\/(www\.)?equivaldi\.fr$/, 'https://renardfarceur.github.io'] };
+const appels = { secrets: [STRIPE_CLE], cors: [/^https:\/\/(www\.)?equivaldi\.fr$/] };
 
 export const abonnementPayer = onCall(appels, enveloppe((auth, data) => svc().payer(auth, data)));
 export const abonnementGerer = onCall(appels, enveloppe((auth, data) => svc().gerer(auth, data)));
@@ -108,6 +109,20 @@ export const rappelsTaches = onSchedule({ schedule: 'every 15 minutes', timeZone
     log: logger,
   });
   logger.info('rappels', r);   // à chaque passage, pour vérifier que le planificateur tourne
+  // une fois par nuit, sur le même planificateur : transferts expirés, vieilles mesures (lib/mesures.js)
+  if (r.creneau === '03:00') await menage({ db: getFirestore(), log: logger });
+});
+
+/* ---------- Mesure d'usage anonyme (22 décembre 2026) ----------
+   Des totaux envoyés par l'appli (lib/mesures.js). La connexion sert seulement à écarter les envois extérieurs :
+   l'identifiant de la personne n'est ni enregistré ni journalisé. */
+const envoisRecents = new Map();   // en mémoire seulement : un envoi toutes les 20 secondes au plus par personne
+export const mesurer = onCall({ cors: appels.cors, memory: '256MiB', maxInstances: 3 }, async request => {
+  const { uid, admin } = qui(request), t = Date.now();
+  if (t - (envoisRecents.get(uid) || 0) < 20000) throw new HttpsError('resource-exhausted', 'Trop tôt.');
+  if (envoisRecents.size > 5000) envoisRecents.clear();
+  envoisRecents.set(uid, t);
+  return compter({ db: getFirestore(), plus: n => FieldValue.increment(n), data: request.data, admin, t });
 });
 
 // une notification d'essai, tout de suite, à tous mes téléphones (Réglages › Rappels des tâches)
@@ -117,10 +132,11 @@ export const notifEssai = onCall({ cors: appels.cors, secrets: [VAPID_PRIVEE] },
   if (!pub || !priv) throw new HttpsError('failed-precondition', 'Les rappels ne sont pas encore activés sur le serveur.');
   webpush.setVapidDetails(CONTACT, pub, priv);
   const app = await getFirestore().collection('utilisateurs').doc(uid).collection('appareils').get();
-  if (app.empty) throw new HttpsError('failed-precondition', "Aucun téléphone n'est inscrit : touche d'abord « Activer sur ce téléphone ».");
+  const surs = appareilsSurs(app.docs);
+  if (!surs.length) throw new HttpsError('failed-precondition', "Aucun téléphone n'est inscrit : touche d'abord « Activer sur ce téléphone ».");
   const charge = JSON.stringify({ title: 'EquiValdi · essai', body: 'Les rappels arrivent bien sur cet appareil.', tag: 'essai', url: './' });
   let ok = 0; const refus = [];
-  for (const a of app.docs) {
+  for (const a of surs) {
     const sub = a.data().abonnement;
     try { await webpush.sendNotification(sub, charge, { TTL: 600, urgency: 'high' }); ok++; }
     catch (e) {
@@ -130,5 +146,5 @@ export const notifEssai = onCall({ cors: appels.cors, secrets: [VAPID_PRIVEE] },
       logger.warn('rappels: essai refusé', { code, message: e && e.message, corps: e && String(e.body || '').slice(0, 200) });
     }
   }
-  return { appareils: app.size, envoyes: ok, refus };
+  return { appareils: surs.length, envoyes: ok, refus };
 });

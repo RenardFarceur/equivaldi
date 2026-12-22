@@ -212,6 +212,15 @@ Le tracé s'enregistre au fil de l'eau : on peut s'arrêter et reprendre plus ta
 - **Accueil** : une alerte quand le rappel d'un pré occupé est dépassé.
 - Gérante et « Peut modifier » notent ; la lecture seule voit sans noter. Rangé dans la fiche du pré (`pres.suivi`, `pres.suiviHist`, `pres.eauJours`, `pres.foinJours`, `pres.eauAuto`) : aucune règle Firestore nouvelle.
 
+## Utilisation, sécurité, référencement (22 décembre 2026)
+
+- **Mesure d'usage** (`sources/83-mesures.js`, fonction `mesurer`, `functions/lib/mesures.js`) : le téléphone compte les boutons, écrans et ajouts, puis envoie des totaux. Un document par jour dans `mesures/{jour}` (comptes d'administration à part : `{jour}_equipe`), sans nom, écurie ni contenu, gardé 25 mois. Rien dans l'écurie d'exemple. Chacun peut refuser (bandeau, puis Réglages › *Améliorer EquiValdi*). Lecture : Administration › *Utilisation*. Un nouveau bouton (`data-act`) se nomme dans `MES_BOUTONS`.
+- **Politique de sécurité du contenu (CSP)** : calculée par `build-pwa.py`. La page n'exécute que ses scripts et ceux de Firebase, et ne contacte que les adresses listées. **Tout nouveau service extérieur doit y être ajouté**, sinon le navigateur le bloque. Ne jamais modifier `index.html` à la main.
+- **Données reçues** : `saine()` et `idOk()` (`10-utils.js`) nettoient ce qui vient de la base, d'une sauvegarde ou d'un transfert ; les textes passent par `esc()`.
+- **Rappels** : le serveur n'envoie qu'aux services de notification connus (Google, Apple, Mozilla, Microsoft), 10 appareils au plus par personne.
+- **Clés** : la clé `AIza…` de Firebase est publique par nature (elle désigne le projet, les règles protègent les données). Les clés Stripe et VAPID restent dans Secret Manager, les jetons Meta dans les secrets GitHub.
+- **Référencement** : présentation sous la connexion (`sources/site/vitrine.html`), pages `carnet-de-sante-cheval`, `gestion-paturage-chevaux`, `stock-de-foin-chevaux`, `gestion-ecurie-pension`, `tarifs` (`sources/site/`), `sitemap.xml`, `robots.txt`, image de partage `icons/partage.jpg`. Un changement de prix se reporte dans `site/tarifs.html`, `site/vitrine.html`, `site/gestion-ecurie-pension.html` et `build-pwa.py`.
+
 ## Points crottins
 
 Chaque coup de main rapporte des crottins (compteur en haut de l'écran, qui ouvre la boutique) : tâches cochées (une tâche rare rapporte plus qu'une quotidienne), rendez-vous gérés, concours et podiums, séances, entretien des prés, foin. Annuler une action retire ses crottins. Les récompenses s'échangent dans la boutique ; la gérante marque le bon *offert* une fois la récompense donnée.

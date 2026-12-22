@@ -8,7 +8,7 @@ const balleNom = (id, n = 1) => {
 function rowFoin(m) {
   const isIn = m.sens === 'in';
   const sub = [dFull(m.date), m.origine, isIn && Number(m.prix) > 0 ? `${num(Number(m.prix), 2)} € la balle` : ''].filter(Boolean).join(' · ');
-  return `<button type="button" class="row" data-act="edit-foin" data-id="${m.id}"><span class="lead ${isIn ? 'in' : 'out'}">${ic(isIn ? 'plus' : 'minus')}</span><div class="row-main"><div class="row-t">${isIn ? 'Entrée' : 'Sortie'} · ${m.nb} ${esc(balleNom(m.balle, m.nb))} ${exTag(m)}</div><div class="row-s">${esc(sub)}</div></div></button>`;
+  return `<button type="button" class="row" data-act="edit-foin" data-id="${m.id}"><span class="lead ${isIn ? 'in' : 'out'}">${ic(isIn ? 'plus' : 'minus')}</span><div class="row-main"><div class="row-t">${isIn ? 'Entrée' : 'Sortie'} · ${esc(m.nb)} ${esc(balleNom(m.balle, m.nb))} ${exTag(m)}</div><div class="row-s">${esc(sub)}</div></div></button>`;
 }
 VIEWS.foin = () => {
   // deux vues : les balles de foin, et les autres stocks (aliments, litière, produits : 72-stocks.js)

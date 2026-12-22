@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; manifest-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logiciel de gestion d&#x27;écurie et de pension pour chevaux | EquiValdi</title>
+<meta name="description" content="Tâches de l&#x27;équipe, espace pour les propriétaires en pension, relevés du mois, cours et inscriptions : une appli simple, 19,99 € par mois.">
+<link rel="canonical" href="https://equivaldi.fr/gestion-ecurie-pension.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="EquiValdi"><meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Logiciel de gestion d&#x27;écurie et de pension pour chevaux | EquiValdi"><meta property="og:description" content="Tâches de l&#x27;équipe, espace pour les propriétaires en pension, relevés du mois, cours et inscriptions : une appli simple, 19,99 € par mois."><meta property="og:url" content="https://equivaldi.fr/gestion-ecurie-pension.html">
+<meta property="og:image" content="https://equivaldi.fr/icons/partage.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="EquiValdi, le carnet d'écurie sur téléphone">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#EEF1EB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1611" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=c">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=c">
+<style>
+@font-face{font-family:"Outfit";font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/outfit-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:500;font-display:swap;src:url(./fonts/outfit-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/outfit-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+:root{--bg:#EEF1EB;--surface:#FFFFFF;--ink:#16211A;--ink-2:#4C5850;--line:#D2D9CD;--accent:#2B6340;--accent-strong:#1E4A30;--accent-soft:#D9E8DC;--hay-soft:#F7E6CA;--hay-ink:#7A5410;--zz:#5DB075;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0D1611;--surface:#15211A;--ink:#E8EFE9;--ink-2:#A7B5AB;--line:#2B3C31;--accent:#9FD6AE;--accent-strong:#C2E8CD;--accent-soft:#1E3828;--hay-soft:#382A15;--hay-ink:#F0B45C;--zz:#9FD6AE;color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent-strong);font-weight:500;text-underline-offset:3px}
+.page{max-width:760px;margin:0 auto;padding:0 16px 48px}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.marque{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.marque img{width:40px;height:40px;border-radius:11px;flex:none}
+.marque b{display:block;font-weight:600;font-size:18px;line-height:1.1}
+.marque small{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--ink-2)}
+.ouvrir{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;transition:transform .12s,filter .12s}
+.ouvrir:active{transform:scale(.96);filter:brightness(.92)}
+@media (prefers-color-scheme:dark){.ouvrir{color:#0D1611}}
+.onglets{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 20px}
+.onglets a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;transition:transform .12s,background .15s;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-size:15px}
+.onglets a:active{transform:scale(.96)}
+.onglets a[aria-current="page"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong);font-weight:600}
+main{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:24px 20px 28px}
+h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:clamp(28px,7vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.maj{margin:0 0 20px;color:var(--ink-2);font-size:14px}
+h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:19px;letter-spacing:.1em;text-transform:uppercase;margin:30px 0 8px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+h2::before{content:"";width:6px;height:14px;flex:none;border-radius:2px;background:var(--zz)}
+h3{font-size:16px;font-weight:600;margin:18px 0 4px}
+p,li{max-width:68ch}
+p{margin:0 0 10px}
+ul{margin:0 0 10px;padding-left:22px}
+li{margin:0 0 4px}
+.bref{background:var(--accent-soft);border-radius:14px;padding:14px 16px;margin:0 0 8px}
+.bref ul{margin:0}
+.formulaire{border-left:3px solid var(--line);padding:4px 0 4px 14px;margin:10px 0;color:var(--ink)}
+.formulaire p{margin:0 0 6px}
+mark.manque{background:var(--hay-soft);color:var(--hay-ink);font-weight:600;border-radius:6px;padding:0 5px}
+table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-top:1px solid var(--line)}
+th{font-weight:600;width:34%}
+.tableau{overflow-x:auto}
+footer{margin-top:24px;color:var(--ink-2);font-size:14px;text-align:center}
+footer p{margin:4px auto}
+@media (max-width:420px){main{padding:20px 16px 24px}.ouvrir{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+main{padding:28px 24px 32px}
+.surtitre{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-strong);margin:0 0 6px}
+h1{font-size:clamp(32px,8vw,46px);margin-bottom:12px}
+.chapo{font-size:18px;line-height:1.5}
+.boutons{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}
+.btn2{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:999px;border:1.5px solid var(--accent);color:var(--accent-strong);text-decoration:none;font-weight:600;transition:transform .12s}
+.btn2.plein{background:var(--accent);color:#fff}
+.btn2:active{transform:scale(.96)}
+@media (prefers-color-scheme:dark){.btn2.plein{color:#0D1611}}
+figure{margin:18px 0;display:flex;flex-direction:column;align-items:center;gap:8px}
+figure img{width:min(300px,100%);height:auto;border-radius:22px;border:6px solid #16211A}
+figcaption{font-size:14px;color:var(--ink-2);text-align:center}
+@media (min-width:680px){figure.cote{float:right;width:270px;margin:4px 0 16px 28px}figure.cote img{width:258px}h2{clear:none}}
+.voir{clear:both}
+.liens{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.liens a{display:block;padding:12px 16px;border:1.5px solid var(--line);border-radius:14px;text-decoration:none}
+.liens a span{display:block;font-weight:400;color:var(--ink-2);font-size:15px}
+td.p,th.p{white-space:nowrap}
+footer a{font-weight:500}
+@media (max-width:560px){.prix tr:first-child{display:none}.prix table,.prix tbody{display:block}.prix tr{display:grid;grid-template-columns:auto auto 1fr;gap:0 14px;padding:12px 0;border-top:1px solid var(--line)}.prix th,.prix td{border:0;padding:0;width:auto}.prix th{grid-column:1/-1;font-size:18px}.prix td.p:nth-child(2)::after{content:" par mois"}.prix td.p:nth-child(3)::after{content:" par an"}.prix td:last-child{grid-column:1/-1;color:var(--ink-2)}}
+</style>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "EquiValdi", "item": "https://equivaldi.fr/"}, {"@type": "ListItem", "position": 2, "name": "Pensions", "item": "https://equivaldi.fr/gestion-ecurie-pension.html"}]}</script>
+</head>
+<body>
+<div class="page">
+<header class="haut">
+  <a class="marque" href="./"><img src="./icons/icon-192.png?v=c" alt="" width="40" height="40"><span><b>EquiValdi</b><small>Carnet d'écurie</small></span></a>
+  <a class="ouvrir" href="./">Ouvrir l'appli</a>
+</header>
+<nav class="onglets" aria-label="Découvrir EquiValdi"><a href="./carnet-de-sante-cheval.html">Santé</a><a href="./gestion-paturage-chevaux.html">Prés</a><a href="./stock-de-foin-chevaux.html">Foin</a><a href="./gestion-ecurie-pension.html" aria-current="page">Pensions</a><a href="./tarifs.html">Tarifs</a></nav>
+<main>
+<p class="surtitre">Pensions et écuries</p>
+<h1>Gérer une écurie de pension depuis son téléphone</h1>
+<p class="chapo">Le tableau blanc, le groupe WhatsApp et le cahier, au même endroit. Toute l'équipe voit ce qui est fait et ce qui reste à faire.</p>
+<figure class="cote"><img src="./images/accueil.webp" alt="Accueil d'EquiValdi : ce qui est à traiter et les tâches du jour de l'écurie" width="390" height="780" loading="lazy"><figcaption>L'accueil : l'urgent d'abord, puis les tâches du jour</figcaption></figure>
+<h2>L'équipe</h2>
+<ul>
+<li>Des <b>tâches partagées</b> : foin, eau, box, clôtures. Chacun coche, on voit qui l'a fait.</li>
+<li>Des <b>consignes</b> pour un cheval ou pour l'écurie, avec la liste de ceux qui les ont vues.</li>
+<li>Des <b>rappels</b> sur le téléphone, à l'heure choisie par chacun.</li>
+<li>Des <b>droits</b> par personne : modifier, lecture seule, propriétaire, cavalier.</li>
+</ul>
+<h2>Les propriétaires en pension</h2>
+<p>Avec la formule Pro, chaque propriétaire a son accès. Il voit ses chevaux et rien d'autre : soins, ration, séances, pré du moment. Il peut écrire à l'écurie au sujet de son cheval.</p>
+<p>À la fin du mois, le relevé se prépare tout seul : la pension, plus les soins et engagements avancés par l'écurie. Tu ajustes, tu envoies, ou tu l'enregistres en PDF. Le relevé ne remplace pas une facture.</p>
+<h2>Les cours et les concours</h2>
+<p>Tu proposes un cours, une fois ou chaque semaine. Les cavaliers s'inscrivent depuis leur téléphone, avec une liste d'attente quand c'est complet. Tu attribues les chevaux et tu pointes les présents.</p>
+<h2>Pour quelles structures ?</h2>
+<p>EquiValdi convient aux écuries de propriétaires, aux petites pensions et aux élevages qui veulent un suivi clair sans formation. L'appli ne fait ni comptabilité, ni facturation, ni licences : si c'est ce que tu cherches, il te faut un logiciel de centre équestre.</p>
+<div class="voir">
+<h2>Essaie tout de suite</h2>
+<p>L'écurie d'exemple est déjà remplie : cinq chevaux, des prés, du foin, une équipe. Tu touches à tout, sans compte et sans rien installer.</p>
+<p class="boutons"><a class="btn2 plein" href="./?exemple">Visiter l'écurie d'exemple</a><a class="btn2" href="./">Créer mon compte gratuit</a></p>
+</div>
+</main>
+<footer><p>EquiValdi · carnet d'écurie · fait dans la Vienne, en France</p><p><a href="./legal/mentions-legales.html">Mentions légales</a> · <a href="./legal/conditions.html">Conditions</a> · <a href="./legal/confidentialite.html">Confidentialité</a> · <a href="./questionnaire.html">Donner ton avis</a></p></footer>
+</div>
+</body>
+</html>
