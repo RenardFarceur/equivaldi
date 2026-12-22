@@ -18,7 +18,7 @@ const MES_ECRANS = {
   foin: ['Foin', 'foin'], concours: ['Concours', 'concours'], reglages: ['Réglages', 'reglages'], equipe: ['Équipe', 'equipe'], membre: ["Fiche d'une personne", 'equipe'],
   admin: ['Administration', 'admin'], boutique: ['Boutique des crottins', 'crottins'], carteEd: ['Éditeur de carte', 'carte'], releve: ["Relevé d'un propriétaire", 'pension'],
   releves: ['Relevés de pension', 'pension'], relProprio: ['Relevé (vu par le propriétaire)', 'pension'], carnet: ['Carnet de santé', 'sante'], stock: ["Fiche d'un article en stock", 'stocks'],
-  etiquettes: ['Étiquettes', 'imprimer'], sondage: ['Questionnaire', 'admin'], fil: ['Messages', 'messages'], activite: ["Fiche d'un cours ou concours", 'cours'], usage: ['Utilisation', 'admin']
+  etiquettes: ['Étiquettes', 'imprimer'], sondage: ['Questionnaire', 'admin'], fil: ['Messages', 'messages'], activite: ["Fiche d'un cours ou concours", 'cours'], usage: ['Utilisation', 'admin'], rapport: ['Rapport de la semaine', 'admin']
 };
 const MES_AJOUTS = {
   chevaux: ['Cheval', 'chevaux'], soins: ['Soin ou rendez-vous', 'soins'], pres: ['Pré', 'pres'], places: ['Changement de pré', 'pres'], entretiens: ['Entretien de pré', 'pres'],
@@ -66,7 +66,7 @@ const MES_BOUTONS = {
 };
 const MES_ROLES = { gerante: 'Gérantes', equipe: 'équipe', lecture: 'lecture seule', proprio: 'propriétaires', cavalier: 'cavaliers' };
 /* Navigation pure : déjà comptée par les écrans */
-const MES_IGNORES = new Set(['tab', 'back', 'close-sheet', 'go', 'sync-info', 'mes-onoff', 'mes-ok', 'mes-refus', 'open-usage', 'use-csv', 'use-actualiser', 'exemple-quitter', 'exemple-compte']);
+const MES_IGNORES = new Set(['tab', 'back', 'close-sheet', 'go', 'sync-info', 'mes-onoff', 'mes-ok', 'mes-refus', 'open-usage', 'open-rapport', 'rap-choix', 'use-csv', 'use-actualiser', 'exemple-quitter', 'exemple-compte']);
 
 const mesuresCoupees = () => {
   if (navigator.globalPrivacyControl === true) return true;   // réglage « ne pas suivre » du navigateur

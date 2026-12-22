@@ -354,6 +354,10 @@ service cloud.firestore {
     match /mesures/{jour} {
       allow read: if admin();
     }
+    // le rapport de chaque semaine, écrit par le serveur le lundi matin
+    match /rapports/{lundi} {
+      allow read: if admin();
+    }
 
     // ---------- Ancien carnet (racine) : lecture seule pour ses membres ----------
     match /membres/{uid} {

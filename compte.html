@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yWofRksyMd93M+XD8s9g/hCuE0rp39V94TbKAjmhtzs=' https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; manifest-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ton compte · EquiValdi</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EEF1EB" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D1611" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=c">
+<style>
+@font-face{font-family:"Outfit";font-style:normal;font-weight:400;font-display:swap;src:url(./fonts/outfit-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:500;font-display:swap;src:url(./fonts/outfit-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/outfit-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-style:normal;font-weight:600;font-display:swap;src:url(./fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+:root{--bg:#EEF1EB;--surface:#FFFFFF;--ink:#16211A;--ink-2:#4C5850;--line:#D2D9CD;--accent:#2B6340;--accent-strong:#1E4A30;--accent-soft:#D9E8DC;--hay-soft:#F7E6CA;--hay-ink:#7A5410;--zz:#5DB075;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0D1611;--surface:#15211A;--ink:#E8EFE9;--ink-2:#A7B5AB;--line:#2B3C31;--accent:#9FD6AE;--accent-strong:#C2E8CD;--accent-soft:#1E3828;--hay-soft:#382A15;--hay-ink:#F0B45C;--zz:#9FD6AE;color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.6 "Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent-strong);font-weight:500;text-underline-offset:3px}
+.page{max-width:760px;margin:0 auto;padding:0 16px 48px}
+.haut{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0}
+.marque{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.marque img{width:40px;height:40px;border-radius:11px;flex:none}
+.marque b{display:block;font-weight:600;font-size:18px;line-height:1.1}
+.marque small{display:block;font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--ink-2)}
+.ouvrir{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;font-size:15px;white-space:nowrap;transition:transform .12s,filter .12s}
+.ouvrir:active{transform:scale(.96);filter:brightness(.92)}
+@media (prefers-color-scheme:dark){.ouvrir{color:#0D1611}}
+.onglets{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 20px}
+.onglets a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;transition:transform .12s,background .15s;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-size:15px}
+.onglets a:active{transform:scale(.96)}
+.onglets a[aria-current="page"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-strong);font-weight:600}
+main{background:var(--surface);border:1.5px solid var(--line);border-radius:20px;padding:24px 20px 28px}
+h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:clamp(28px,7vw,38px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.maj{margin:0 0 20px;color:var(--ink-2);font-size:14px}
+h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;font-size:19px;letter-spacing:.1em;text-transform:uppercase;margin:30px 0 8px;display:flex;align-items:center;gap:8px;color:var(--ink)}
+h2::before{content:"";width:6px;height:14px;flex:none;border-radius:2px;background:var(--zz)}
+h3{font-size:16px;font-weight:600;margin:18px 0 4px}
+p,li{max-width:68ch}
+p{margin:0 0 10px}
+ul{margin:0 0 10px;padding-left:22px}
+li{margin:0 0 4px}
+.bref{background:var(--accent-soft);border-radius:14px;padding:14px 16px;margin:0 0 8px}
+.bref ul{margin:0}
+.formulaire{border-left:3px solid var(--line);padding:4px 0 4px 14px;margin:10px 0;color:var(--ink)}
+.formulaire p{margin:0 0 6px}
+mark.manque{background:var(--hay-soft);color:var(--hay-ink);font-weight:600;border-radius:6px;padding:0 5px}
+table{border-collapse:collapse;width:100%;margin:8px 0 12px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:8px 10px;border-top:1px solid var(--line)}
+th{font-weight:600;width:34%}
+.tableau{overflow-x:auto}
+footer{margin-top:24px;color:var(--ink-2);font-size:14px;text-align:center}
+footer p{margin:4px auto}
+@media (max-width:420px){main{padding:20px 16px 24px}.ouvrir{padding:0 12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+[hidden]{display:none!important}
+.page{max-width:460px}
+.haut{justify-content:center;padding:36px 0 24px}
+main{padding:28px 22px}
+h1{margin-bottom:12px}
+label{display:block;margin:18px 0 6px;font:600 15px "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2)}
+input{width:100%;min-height:52px;padding:0 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:400 17px "Outfit",system-ui,sans-serif}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--zz);outline-offset:2px}
+.aide{font-size:14px;color:var(--ink-2);margin:8px 0 0}
+.voir{display:flex;align-items:center;gap:10px;min-height:44px;margin:4px 0 0;font:400 15px "Outfit",system-ui,sans-serif;letter-spacing:0;text-transform:none;color:var(--ink)}
+.voir input{width:20px;min-height:20px;height:20px;accent-color:var(--accent)}
+.b{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;margin-top:16px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:600 17px "Outfit",system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:transform .12s}
+.b:active{transform:scale(.97)}.b[disabled]{opacity:.6}
+@media (prefers-color-scheme:dark){.b{color:#0D1611}:root{--danger:#FFB4A9}}
+:root{--danger:#B3261E}
+@media (prefers-color-scheme:dark){:root{--danger:#FFB4A9}}
+.err{color:var(--danger);font-weight:500;margin:14px 0 0}
+.mail{overflow-wrap:anywhere;font-weight:600}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="haut"><a class="marque" href="./"><img src="./icons/icon-192.png?v=c" alt="" width="40" height="40"><span><b>EquiValdi</b><small>Carnet d'écurie</small></span></a></header>
+<main aria-live="polite">
+<section id="attente"><h1>Un instant…</h1><p>On vérifie ton lien.</p><noscript><p>Cette page a besoin de JavaScript pour fonctionner.</p></noscript></section>
+<section id="mdp" hidden>
+  <h1>Choisis ton nouveau mot de passe</h1>
+  <p>Pour le compte <span class="mail" id="mail"></span></p>
+  <form id="f" novalidate>
+    <input type="email" id="compte" autocomplete="username" hidden>
+    <label for="p">Nouveau mot de passe</label>
+    <input type="password" id="p" autocomplete="new-password" minlength="10" required aria-describedby="aide">
+    <p class="aide" id="aide">10 caractères minimum. Quelques mots à la suite, c'est plus facile à retenir.</p>
+    <label class="voir"><input type="checkbox" id="voir">Afficher le mot de passe</label>
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="b" id="ok">Enregistrer</button>
+  </form>
+</section>
+<section id="fin" hidden><h1 id="finT"></h1><p id="finP"></p><a class="b" href="./">Ouvrir EquiValdi</a></section>
+</main>
+<footer><p><a href="./legal/confidentialite.html">Confidentialité</a> · <a href="mailto:contact@equivaldi.fr">contact@equivaldi.fr</a></p></footer>
+</div>
+<script type="module">
+/* Page des liens reçus par e-mail (mot de passe oublié, adresse à confirmer), à la place de celle de Google.
+   Réglée dans Firebase › Authentication › Modèles › « Personnaliser l'URL d'action » : https://equivaldi.fr/compte.html */
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; throw new Error('cadre'); }
+const $ = id => document.getElementById(id);
+const montrer = id => ['attente', 'mdp', 'fin'].forEach(x => { $(x).hidden = x !== id; });
+const fin = (t, p) => { $('finT').textContent = t; $('finP').textContent = p; montrer('fin'); };
+const q = new URLSearchParams(location.search), mode = q.get('mode'), code = q.get('oobCode');
+// le code ne reste ni dans l'adresse ni dans l'historique
+history.replaceState(null, '', location.pathname);
+const RESEAU = "Pas de connexion internet. Rouvre le lien de l'e-mail quand tu as du réseau.";
+const estReseau = e => !(e && e.code) || e.code === 'auth/network-request-failed';
+const perime = () => fin('Ce lien ne marche plus', mode === 'verifyEmail'
+  ? "Il a déjà servi ou il a expiré. Si tu as déjà confirmé ton adresse, ouvre simplement l'appli. Sinon, demande un nouvel e-mail depuis l'écran de connexion."
+  : "Il a déjà servi ou il a expiré. Dans l'appli, touche « Mot de passe oublié » pour en recevoir un nouveau.");
+const lien = () => ['resetPassword', 'verifyEmail', 'recoverEmail', 'verifyAndChangeEmail'].includes(mode) && code;
+if (!lien()) fin('Rien à faire ici', "Cette page s'ouvre depuis les e-mails d'EquiValdi (mot de passe oublié, adresse à confirmer).");
+else try {
+  const [{ initializeApp }, A] = await Promise.all([import('https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'), import('https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js')]);
+  const auth = A.initializeAuth(initializeApp({ apiKey: 'AIzaSyDCv_7VGRnPbszuajk1dPGfeEa15_nNB1M', authDomain: 'equivaldi.firebaseapp.com', projectId: 'equivaldi' }, 'compte'), { persistence: A.inMemoryPersistence });
+  auth.languageCode = 'fr';
+  if (mode === 'resetPassword') {
+    const mail = await A.verifyPasswordResetCode(auth, code);
+    $('mail').textContent = mail; $('compte').value = mail;
+    montrer('mdp'); $('p').focus();
+    $('voir').addEventListener('change', () => { $('p').type = $('voir').checked ? 'text' : 'password'; });
+    const dire = m => { $('err').textContent = m; $('err').hidden = !m; };
+    $('f').addEventListener('submit', async e => {
+      e.preventDefault(); dire('');
+      if ($('p').value.length < 10) { dire('Le mot de passe doit faire au moins 10 caractères.'); $('p').focus(); return; }
+      $('ok').disabled = true; $('ok').textContent = 'Enregistrement…';
+      try { await A.confirmPasswordReset(auth, code, $('p').value); fin("C'est enregistré", 'Utilise ton nouveau mot de passe pour te connecter à EquiValdi.'); }
+      catch (x) {
+        $('ok').disabled = false; $('ok').textContent = 'Enregistrer';
+        if (['auth/expired-action-code', 'auth/invalid-action-code'].includes(x && x.code)) perime();
+        else dire(estReseau(x) ? 'Pas de connexion internet. Réessaie avec du réseau.' : ['auth/weak-password', 'auth/password-does-not-meet-requirements'].includes(x.code) ? 'Ce mot de passe est trop simple : choisis-en un plus long.' : "Ça n'a pas marché. Réessaie dans un moment.");
+      }
+    });
+  } else {
+    await A.applyActionCode(auth, code);
+    if (mode === 'recoverEmail') fin('Ton ancienne adresse est rétablie', "Si tu n'as pas demandé ce changement, choisis tout de suite un nouveau mot de passe : « Mot de passe oublié » sur l'écran de connexion.");
+    else fin('Ton adresse est confirmée', "Merci ! Retourne dans l'appli et touche « J'ai confirmé mon adresse ».");
+  }
+} catch (x) {
+  if (estReseau(x)) fin('Pas de réseau', RESEAU);
+  else if (['auth/expired-action-code', 'auth/invalid-action-code'].includes(x.code)) perime();
+  else fin("Ça n'a pas marché", "Rouvre le lien de l'e-mail dans un moment. Si ça continue, écris à contact@equivaldi.fr.");
+}
+</script>
+</body>
+</html>

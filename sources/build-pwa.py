@@ -125,6 +125,10 @@ for nom, court in PAGES:
 q = src('questionnaire.html')
 js_q = re.search(r'<script type="module">(.*?)</script>', q, re.S).group(1)
 open(os.path.join(OUT, 'questionnaire.html'), 'w', encoding='utf-8').write(q.replace('{{csp}}', csp([js_q], connect='https://firestore.googleapis.com')))
+# page des liens reçus par e-mail (mot de passe oublié, adresse à confirmer) : réglée dans Firebase › Authentication › Modèles
+cpt = src('compte.html')
+js_c = re.search(r'<script type="module">(.*?)</script>', cpt, re.S).group(1)
+open(os.path.join(OUT, 'compte.html'), 'w', encoding='utf-8').write(cpt.replace('{{csp}}', csp([js_c], connect='https://identitytoolkit.googleapis.com https://securetoken.googleapis.com')))
 # pages de présentation (site/*.html) : menu, titre et description dans les commentaires en tête
 ORDRE = ['carnet-de-sante-cheval', 'gestion-paturage-chevaux', 'stock-de-foin-chevaux', 'gestion-ecurie-pension', 'tarifs']
 site = {}

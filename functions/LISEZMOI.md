@@ -105,5 +105,6 @@ cd .. && npx firebase-tools deploy --only firestore:rules,firestore:indexes,func
 ## Mesure d'usage et ménage (22 décembre 2026)
 
 - `mesurer` : reçoit les totaux anonymes de l'appli et les additionne dans `mesures/{jour}` (`lib/mesures.js`). L'identifiant de la personne n'est ni enregistré ni journalisé.
+- Rapport de la semaine : le lundi entre 8 h et midi, une seule fois, dans `rappelsTaches` (`lib/rapport.js`).
 - Ménage chaque nuit à 3 h, dans `rappelsTaches` : transferts de chevaux expirés depuis une semaine, mesures de plus de 25 mois.
 - Déploiement : `npx firebase-tools deploy --only firestore:rules,firestore:indexes,functions --project equivaldi`.

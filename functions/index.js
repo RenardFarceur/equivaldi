@@ -12,6 +12,7 @@ import { setGlobalOptions } from 'firebase-functions/v2';
 import { defineSecret, defineString } from 'firebase-functions/params';
 import * as logger from 'firebase-functions/logger';
 import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import Stripe from 'stripe';
@@ -20,6 +21,7 @@ const webpush = webpushNs.default || webpushNs;
 import { creerServices } from './lib/services.js';
 import { envoyerRappels, appareilsSurs, FUSEAU } from './lib/rappels.js';
 import { compter, menage } from './lib/mesures.js';
+import { rapportHebdo } from './lib/rapport.js';
 
 initializeApp();
 setGlobalOptions({ region: 'europe-west1', maxInstances: 5 });
@@ -108,6 +110,14 @@ export const rappelsTaches = onSchedule({ schedule: 'every 15 minutes', timeZone
     push: (sub, charge) => webpush.sendNotification(sub, charge, { TTL: 3600, urgency: 'high' }),
     log: logger,
   });
+  // le lundi matin : le rapport de la semaine pour l'administration (lib/rapport.js)
+  try {
+    await rapportHebdo({
+      db: getFirestore(), log: logger,
+      push: (sub, charge) => webpush.sendNotification(sub, charge, { TTL: 86400, urgency: 'normal' }),
+      uidAdmins: async () => (await Promise.all(ADMIN_MAILS.map(x => getAuth().getUserByEmail(x).then(u => u.uid, () => null)))).filter(Boolean),
+    });
+  } catch (e) { logger.error('rapport: échec', { message: e && e.message }); }
   logger.info('rappels', r);   // à chaque passage, pour vérifier que le planificateur tourne
   // une fois par nuit, sur le même planificateur : transferts expirés, vieilles mesures (lib/mesures.js)
   if (r.creneau === '03:00') await menage({ db: getFirestore(), log: logger });

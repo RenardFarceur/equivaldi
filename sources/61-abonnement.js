@@ -317,6 +317,7 @@ VIEWS.admin = () => {
       <p class="note">${n('a_vie')} à vie · ${n('essai')} en découverte des fonctions Pro · ${actives7} ${pl(actives7, 'ouverte')} ces 7 derniers jours · environ ${num(parMois, 2)} € par mois d'abonnements en cours (paiements de démonstration compris).</p>
       ${blocMsgs}
       <div class="list"><button type="button" class="row" data-act="open-sondage">${lead('doc')}<div class="row-main"><div class="row-t">Questionnaire</div><div class="row-s">Les réponses au questionnaire public, en chiffres</div></div><span class="row-end">${ic('next', 'sm')}</span></button>
+        <button type="button" class="row" data-act="open-rapport">${lead('cal')}<div class="row-main"><div class="row-t">Rapport de la semaine</div><div class="row-s">Un résumé chaque lundi matin, comparé à la semaine d'avant</div></div><span class="row-end">${ic('next', 'sm')}</span></button>
         <button type="button" class="row" data-act="open-usage">${lead('timer')}<div class="row-main"><div class="row-t">Utilisation</div><div class="row-s">Les boutons et les fonctionnalités qui servent le plus</div></div><span class="row-end">${ic('next', 'sm')}</span></button></div>
       ${aDessiner}
       ${segCtl('admFiltre', [['toutes', 'Toutes'], ['essai', 'Découverte'], ['gratuit', 'Gratuites'], ['abo', 'Abonnées'], ['calmes', 'Calmes']], f, 'scroll')}

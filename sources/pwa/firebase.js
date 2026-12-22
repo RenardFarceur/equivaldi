@@ -1590,6 +1590,12 @@ async function mesures(depuis) {
   const q = await getDocs(query(collection(fs, 'mesures'), where('jour', '>=', String(depuis))));
   return q.docs.map(d => d.data());
 }
+// administration : les rapports de la semaine (functions/lib/rapport.js), du plus récent au plus ancien
+async function rapports() {
+  exigerAdmin();
+  const q = await getDocs(collection(fs, 'rapports'));
+  return q.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.id.localeCompare(a.id));
+}
 // administration : tous les messages, la réponse, le classement
 async function tousRetours() {
   exigerAdmin();
@@ -1812,7 +1818,7 @@ window.EQ = {
   toutesEcuries, equipeDe, gererAbonnement, ouvrirAdmin, quitterAdmin,
   demanderCarte, carteFaite,
   partages, ecrirePartage, effacerPartage, releves, ecrireReleve,
-  mesurer, mesures,
+  mesurer, mesures, rapports,
   envoyerRetour, mesRetours, retourVu, tousRetours, reponsesSondage, repondreRetour, classerRetour,
   accepterConditions, analyseSuppression, mesDonnees, supprimerCompte,
   conditions: CONDITIONS, legal: LEGAL, demo: false, reponses: 0, conditionsAFaire: false,
