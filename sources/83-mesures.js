@@ -58,6 +58,7 @@ const MES_BOUTONS = {
   abonner: ['formules', 'Voir les formules'], 'abo-gerer': ['formules', "Gérer l'abonnement"], 'garder-chevaux': ['formules', 'Garder 2 chevaux'],
   'mon-ecurie': ['ecuries', 'Mon écurie'], 'ecu-ouvrir': ['ecuries', "Changer d'écurie"], 'ecu-creer': ['ecuries', 'Créer une autre écurie'], 'ecu-code': ['ecuries', 'Rejoindre avec un code'], 'ecu-renommer': ['ecuries', "Renommer l'écurie"], 'ecu-gerance': ['ecuries', 'Passer la gérance'], 'ecu-quitter': ['ecuries', "Quitter l'écurie"], 'ecu-supprimer': ['ecuries', "Supprimer l'écurie"],
   'save-cfg': ['reglages', 'Enregistrer les réglages'], export: ['reglages', 'Exporter la sauvegarde'], 'copy-exp': ['reglages', 'Copier la sauvegarde'], wipe: ['reglages', 'Tout effacer'], rubriques: ['reglages', 'Choisir les rubriques'], 'rub-onoff': ['reglages', 'Afficher ou masquer une rubrique'], 'rub-tog': ['reglages', 'Cocher une rubrique'], 'save-moi': ['reglages', 'Enregistrer mon prénom'], deconnexion: ['reglages', 'Se déconnecter'], 'mes-donnees': ['reglages', 'Télécharger mes données'], 'supprimer-compte': ['reglages', 'Supprimer mon compte'],
+  'lien-facebook': ['aide', 'Page Facebook'], 'lien-instagram': ['aide', 'Compte Instagram'],
   'retour-ecrire': ['aide', 'Écrire à EquiValdi'], 'retour-voir': ['aide', 'Lire une réponse'], 'cgu-ok': ['aide', 'Accepter les conditions'], 'tuto-iphone': ['aide', 'Installer sur iPhone : voir comment'],
   'seg-sub-ration': ['rations', 'Cheval : ration'], 'seg-sub-soins': ['soins', 'Cheval : soins'], 'seg-sub-entrainement': ['seances', 'Cheval : entraînement'], 'seg-sub-concours': ['concours', 'Cheval : concours'], 'seg-sub-fiche': ['chevaux', 'Cheval : fiche'],
   'seg-chevSeg-fiches': ['chevaux', 'Chevaux : fiches'], 'seg-chevSeg-rations': ['rations', 'Chevaux : rations du jour'], 'seg-chevSeg-couv': ['materiel', 'Chevaux : couvertures'], 'seg-presVue-carte': ['carte', 'Prés : carte'], 'seg-presVue-liste': ['pres', 'Prés : liste'],
@@ -110,6 +111,8 @@ function mesureBouton(d) {
   if (/^(adm|sdg)-|^(admin|open-sondage)$/.test(k) || (/^ed-/.test(k) && !MES_BOUTONS[k])) return;
   mesure('b', k);
 }
+/* Les liens qui sortent de l'appli (data-mes) : pas d'action ACT, on compte seulement l'appui */
+document.addEventListener('click', e => { const a = e.target.closest('a[data-mes]'); if (a) mesure('b', a.dataset.mes); });
 /* Envoi : le plus ancien paquet d'abord, un seul à la fois ; sans réseau, tout attend sur le téléphone */
 async function mesEnvoyer() {
   if (mesEnvoi || !mesuresPossibles() || mesuresCoupees() || navigator.onLine === false || !window.EQ || !EQ.ecurie || !EQ.mesurer) return;

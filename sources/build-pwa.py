@@ -28,7 +28,8 @@ TITRE = "EquiValdi · Carnet d'écurie : chevaux, soins, prés et foin"
 DESC = "Le carnet d'écurie sur téléphone : vaccins et rappels, rations, rotation des prés, stock de foin, concours et tâches de l'équipe. Gratuit jusqu'à 2 chevaux."
 offre = lambda n, p, u: {'@type': 'Offer', 'name': n, 'price': p, 'priceCurrency': 'EUR', 'description': u}
 APPLI = {'@context': 'https://schema.org', '@graph': [
-    {'@type': 'Organization', '@id': SITE + '#org', 'name': 'EquiValdi', 'url': SITE, 'logo': SITE + 'icons/icon-512.png', 'email': 'contact@equivaldi.fr'},
+    {'@type': 'Organization', '@id': SITE + '#org', 'name': 'EquiValdi', 'url': SITE, 'logo': SITE + 'icons/icon-512.png', 'email': 'contact@equivaldi.fr',
+     'sameAs': ['https://www.facebook.com/profile.php?id=61597685873390', 'https://www.instagram.com/equivaldi_app/']},
     {'@type': 'WebSite', '@id': SITE + '#site', 'name': 'EquiValdi', 'url': SITE, 'inLanguage': 'fr', 'publisher': {'@id': SITE + '#org'}},
     {'@type': 'WebApplication', 'name': 'EquiValdi', 'url': SITE, 'description': DESC, 'inLanguage': 'fr', 'image': SITE + 'icons/partage.jpg',
      'applicationCategory': 'BusinessApplication', 'operatingSystem': 'iOS, Android, Web', 'publisher': {'@id': SITE + '#org'},

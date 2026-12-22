@@ -65,12 +65,15 @@ ACT['retour-voir'] = d => {
   }
 };
 
-/* Réglages › À propos : version et pages légales */
+/* Les pages d'EquiValdi sur les réseaux (aussi dans site/vitrine.html, site/gabarit.html et build-pwa.py) */
+const RESEAUX = { facebook: 'https://www.facebook.com/profile.php?id=61597685873390', instagram: 'https://www.instagram.com/equivaldi_app/' };
+/* Réglages › À propos : réseaux, version et pages légales */
 function aProposHtml() {
   const L = window.EQ && EQ.legal;
   const liens = L ? `<p class="apropos-liens"><a href="${esc(L.mentions)}" target="_blank" rel="noopener">Mentions légales</a> · <a href="${esc(L.conditions)}" target="_blank" rel="noopener">Conditions d'utilisation et de vente</a> · <a href="${esc(L.confidentialite)}" target="_blank" rel="noopener">Confidentialité</a></p>` : '';
   const v = window.EQ_VERSION && !/^__/.test(window.EQ_VERSION) ? `<p class="small muted">Version ${esc(window.EQ_VERSION)}</p>` : '';
-  return `<div class="about">${brandLogo()}${liens}${v}</div>`;
+  const reseaux = `<div class="reseaux"><p class="small">Nouveautés, astuces, questions : suis EquiValdi</p><div class="btnrow"><a class="btn small" href="${RESEAUX.facebook}" target="_blank" rel="noopener" data-mes="lien-facebook">Facebook</a><a class="btn small" href="${RESEAUX.instagram}" target="_blank" rel="noopener" data-mes="lien-instagram">Instagram</a></div></div>`;
+  return `<div class="about">${brandLogo()}${reseaux}${liens}${v}</div>`;
 }
 
 /* Accueil : les comptes créés avant les conditions d'utilisation les acceptent une fois */
