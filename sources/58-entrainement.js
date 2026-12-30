@@ -2,9 +2,9 @@
 /* ---------- Entraînement : séances faites ou prévues ---------- */
 function seanceRow(s, showHorse = false) {
   const t = todayISO(), h = cheval(s.horseId), prevu = s.statut === 'prevu';
-  const title = [s.type || 'Séance', durTxt(s.duree)].filter(Boolean).join(' · ');
+  const title = [tv(s.type) || 'Séance', durTxt(s.duree)].filter(Boolean).join(' · ');
   const cav = nomDe({ uid: s.cavalierUid, nom: s.cavalier });
-  const who = [prevu && s.heure ? heureTxt(s.heure) : '', s.coach ? `Coach : ${s.coach}` : '', cav ? `Cavalier : ${cav}` : '', s.lieu].filter(Boolean).join(' · ');
+  const who = [prevu && s.heure ? heureTxt(s.heure) : '', s.coach ? `Coach : ${s.coach}` : '', cav ? `Cavalier : ${cav}` : '', tv(s.lieu)].filter(Boolean).join(' · ');
   const pills = [
     prevu ? (s.date < t ? '<span class="pill warn">À confirmer</span>' : '<span class="pill info">Prévue</span>') : '',
     s.intensite ? `<span class="pill">${esc(intLabel(s.intensite))}</span>` : '',
@@ -43,22 +43,22 @@ function formSeance(id, pre = {}) {
   const auto = d => (d > todayISO() ? 'prevu' : 'fait');
   const statut0 = ex ? (ex.statut === 'prevu' ? 'prevu' : 'fait') : auto(s.date);
   const hOpts = horseOpts(ex ? all.filter(h => !h.archive || h.id === ex.horseId) : hs);
-  const lieux = Array.from(new Set([...historyValues('seances', 'lieu'), ...LIEUX]));
+  const lieux = Array.from(new Set([...historyValues('seances', 'lieu'), ...LIEUX].map(tv)));
   const body = `
     ${grp(ex ? 'Cheval' : 'Chevaux', chips('h', hOpts, selH, { multi: !ex }))}
     <div class="grid2">${fld('Date', inp('f_date', s.date, 'type="date" required'))}${fld('Heure', inp('f_heure', s.heure, 'type="time"'), 'Facultatif.')}</div>
     ${grp('Statut', chips('statut', [{ v: 'fait', l: 'Faite' }, { v: 'prevu', l: 'Prévue' }], statut0))}
     ${ex && ex.statut === 'prevu' ? `<button type="button" class="btn" id="b_done">${ic('check', 'sm')}Marquer faite</button>` : ''}
-    ${grp('Type de travail', chips('type', TYPES_SEANCE.map(x => ({ v: x, l: x })), s.type ? [s.type] : []))}
+    ${grp('Type de travail', chips('type', TYPES_SEANCE.map(x => ({ v: x, l: tv(x) })), s.type ? [s.type] : []))}
     ${fld('Durée (minutes)', inp('f_duree', s.duree, 'inputmode="numeric" autocomplete="off" placeholder="ex. 45"'))}
     <div class="wrap">${DUREES.map(m => `<button type="button" class="chip" data-act="fill" data-target="f_duree" data-fill="${m}">${durTxt(m)}</button>`).join('')}</div>
     ${grp('Intensité', chips('int', INTENSITES.map(x => ({ v: x.id, l: x.label })), s.intensite ? [s.intensite] : [], { optional: true }))}
     ${fld('Coach (s\'il y en a un)', inp('f_coach', s.coach, 'list="dl-coach" autocomplete="off" autocapitalize="words"'), 'Laisse vide pour une séance sans coach.')}
     ${pickPerson('cav', 'Cavalier', ex && (s.cavalier || s.cavalierUid) ? { uid: s.cavalierUid || null, nom: s.cavalier || '' } : null, { moi: !ex, def: lastUsed('seances', 'cavalier') })}
-    ${fld('Lieu', inp('f_lieu', s.lieu, 'list="dl-lieux" autocomplete="off" placeholder="Carrière, manège, extérieur…"'))}
+    ${fld('Lieu', inp('f_lieu', tv(s.lieu), 'list="dl-lieux" autocomplete="off" placeholder="Carrière, manège, extérieur…"'))}
     ${fld('Contenu, objectifs', area('f_notes', s.notes, 'rows="3" placeholder="ex. transitions, épaule en dedans, gymnastique à 1 m"'))}
     <div id="w_res"${statut0 === 'fait' ? '' : ' hidden'}>${grp('Ressenti', chips('res', RESSENTIS.map(x => ({ v: x.id, l: x.label })), s.ressenti ? [s.ressenti] : [], { optional: true }))}</div>
-    ${fld('Prix du cours (€)', inp('f_cout', s.cout != null ? String(s.cout).replace('.', ',') : '', numAttr), 'Facultatif.')}
+    ${fld(`Prix du cours (${signe()})`, inp('f_cout', s.cout != null ? decTxt(s.cout) : '', numAttr), 'Facultatif.')}
     ${payeField(s.payePar, 'f_cout', Number(s.cout) || 0)}
     ${dlist('dl-coach', historyValues('seances', 'coach'))}${dlist('dl-lieux', lieux)}`;
   openSheet(ex ? (ex.statut === 'prevu' ? 'Séance prévue' : 'Séance') : 'Séance de travail', body, {
@@ -96,7 +96,7 @@ function formSeance(id, pre = {}) {
       const heure = val('f_heure'), cav = readPerson('cav');
       const base = {
         date, heure: /^\d{2}:\d{2}$/.test(heure) ? heure : null, statut, type, duree: duree ? Math.round(duree) : null,
-        intensite: chipVal(f, 'int'), coach: val('f_coach'), cavalier: cav ? cav.nom : '', cavalierUid: cav ? cav.uid : null, lieu: val('f_lieu'), notes: val('f_notes'),
+        intensite: chipVal(f, 'int'), coach: val('f_coach'), cavalier: cav ? cav.nom : '', cavalierUid: cav ? cav.uid : null, lieu: canon(val('f_lieu')), notes: val('f_notes'),
         ressenti: statut === 'fait' ? chipVal(f, 'res') : null, cout, payePar: lirePaye(cout)
       };
       if (ex) { put('seances', Object.assign({}, ex, base, { horseId: hids[0] })); toast('Séance enregistrée'); return; }

@@ -98,7 +98,7 @@ VIEWS.pre = p => {
     sync.readOnly ? '' : `<button type="button" class="link" data-act="new" data-what="tache" data-pid="${pre.id}">${ic('plus', 'sm')}Ajouter</button>`);
   const ents = list('entretiens').filter(e => e.preId === pre.id).sort((a, b) => b.date.localeCompare(a.date));
   html += section('Entretien', ents.length ? `<div class="list">${ents.map(e =>
-    `<button type="button" class="row" data-act="edit-entretien" data-id="${e.id}">${lead('tool')}<div class="row-main"><div class="row-t">${esc(e.type)}</div><div class="row-s">${esc([dFull(e.date), e.notes].filter(Boolean).join(' · '))}</div></div></button>`).join('')}</div>`
+    `<button type="button" class="row" data-act="edit-entretien" data-id="${e.id}">${lead('tool')}<div class="row-main"><div class="row-t">${esc(tv(e.type))}</div><div class="row-s">${esc([dFull(e.date), e.notes].filter(Boolean).join(' · '))}</div></div></button>`).join('')}</div>`
     : '<p class="note">Hersage, fauche des refus, amendement, clôtures… Note-les avec le bouton +.</p>',
     `<button type="button" class="link" data-act="new" data-what="entretien" data-pid="${pre.id}">${ic('plus', 'sm')}Ajouter</button>`);
   html += section('Historique de pâture', segs.length ? `<div class="list">${segs.map(g =>
@@ -133,7 +133,7 @@ function formMove(pre = {}) {
   if (pre.hid) sel = [pre.hid];
   const destOpts = ps.filter(p => p.id !== pre.from).map(p => {
     const s = preStatus(p);
-    const sub = s.sansRotation ? `${typeEspace(p).label.toLowerCase()} · ${s.occupe ? 'occupée' : 'libre'}`
+    const sub = s.sansRotation ? `${enBas(typeEspace(p).label)} · ${s.occupe ? 'occupée' : $t('libre')}`
       : s.occupe ? `occupé · ${nJ(s.days)}` : s.jamais ? 'libre' : `repos ${nJ(s.repos)}${s.pret ? ' · prêt' : ''}`;
     return { v: p.id, html: `<span class="two"><span>${esc(p.nom)}</span><small>${esc(sub)}</small></span>` };
   });
@@ -173,7 +173,7 @@ function formPre(id, pre = {}, opts = {}) {
   const body = `
     ${grp('Type', chips('type', TYPES_ESPACE.map(t => ({ v: t.id, l: t.label })), p.type || 'pre'), 'Piste et carrière : on suit qui y est, sans temps de repos ni de pâture.')}
     ${fld('Nom', inp('f_nom', p.nom, 'required autocomplete="off" autocapitalize="sentences" placeholder="ex. Pré du bas"'))}
-    ${fld('Surface (ha)', inp('f_surf', p.surface != null ? String(p.surface).replace('.', ',') : '', numAttr + ' placeholder="ex. 1,5"'))}
+    ${fld('Surface (ha)', inp('f_surf', p.surface != null ? decTxt(p.surface) : '', numAttr + ' placeholder="ex. 1,5"'))}
     <div id="w_rot"${sansRotation(p) ? ' hidden' : ''}><div class="grid2">${fld('Repos visé (jours)', inp('f_repos', p.repos, `inputmode="numeric" autocomplete="off" placeholder="${C.repos}"`))}${fld('Pâture max (jours)', inp('f_pat', p.paturage, `inputmode="numeric" autocomplete="off" placeholder="${C.paturage}"`))}</div>
     <p class="hint">Laisse vide pour garder les valeurs des réglages : ${C.repos} jours de repos, ${C.paturage} jours de pâture.</p></div>
     ${zonesOpts(p).length ? grp('Sur la carte', chips('carte', zonesOpts(p), (p.carte || (p.id && zoneDuPre(p))) ? [p.carte || zoneDuPre(p)] : [], { optional: true }), "Le numéro de la parcelle sur le plan (ou la piste, la carrière).") : ''}
@@ -198,7 +198,7 @@ function formPre(id, pre = {}, opts = {}) {
       }
       if (ex) p.archive = $('#f_arch').checked;
       const saved = put('pres', p);
-      toast(ex ? `${nom} enregistré${type === 'pre' ? '' : 'e'}` : `${nom} ajouté${type === 'pre' ? '' : 'e'}`);
+      toast(ex ? `${nom} ${type === 'pre' ? 'enregistré' : 'enregistrée'}` : `${nom} ${type === 'pre' ? 'ajouté' : 'ajoutée'}`);
       if (opts.apres) opts.apres(saved);
     },
     onDelete: ex ? () => deletePre(id) : null,
@@ -225,7 +225,7 @@ function formEntretien(id, pre = {}) {
   const e = ex ? clone(ex) : { preId: pre.pid || (ps.length === 1 ? ps[0].id : null), type: null, date: todayISO() };
   const body = `
     ${grp('Pré', chips('pre', ps.map(p => ({ v: p.id, l: p.nom })), e.preId ? [e.preId] : []))}
-    ${grp('Travail', chips('type', ENTRETIENS.map(x => ({ v: x, l: x })), e.type ? [e.type] : []))}
+    ${grp('Travail', chips('type', ENTRETIENS.map(x => ({ v: x, l: tv(x) })), e.type ? [e.type] : []))}
     ${fld('Date', inp('f_date', e.date, 'type="date" required'))}
     ${fld('Notes', area('f_notes', e.notes, 'rows="2" placeholder="Produit, quantité, prestataire…"'))}`;
   openSheet(ex ? 'Entretien' : 'Entretien de pré', body, {

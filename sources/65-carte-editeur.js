@@ -384,7 +384,7 @@ function edExigences() {
 }
 const edFichierBtn = (txt, cls = 'btn primary') => `<label class="${cls} ed-fichier">${ic('image', 'sm')}${txt}<input type="file" accept="image/*" id="edFichier" hidden></label>`;
 function edResume(els) {
-  const t = ED_ORDRE.map(ty => { const n = els.filter(e => e.type === ty).length; return n ? `${n} ${n > 1 ? ED_T[ty].pl : ED_T[ty].l.toLowerCase()}` : ''; }).filter(Boolean);
+  const t = ED_ORDRE.map(ty => { const n = els.filter(e => e.type === ty).length; return n ? `${n} ${n > 1 ? ED_T[ty].pl : enBas(ED_T[ty].l)}` : ''; }).filter(Boolean);
   return t.length ? t.join(' · ') : "Rien de tracé pour l'instant.";
 }
 function edMesure(e) {
@@ -450,7 +450,7 @@ function edPanneau(et) {
         <div class="btnrow">${s.type === 'pre' ? `<button type="button" class="btn primary" data-act="ed-ajout" data-type="pre">${ic('plus', 'sm')}Pré suivant</button>` : ''}
         <button type="button" class="btn small${s.type === 'pre' ? '' : ' primary'}" data-act="ed-ok">${ic('check', 'sm')}OK</button>
         ${ED.som != null && s.pts.length > Math.max(3, ED_T[s.type].min) ? `<button type="button" class="btn small" data-act="ed-retire-som">Retirer ce point</button>` : ''}
-        <button type="button" class="btn small danger" data-act="ed-suppr" data-confirm="Supprimer ${esc(edNomEl(s).toLowerCase())} ?">${ic('trash', 'sm')}Supprimer</button></div>`;
+        <button type="button" class="btn small danger" data-act="ed-suppr" data-confirm="Supprimer ${esc(enBas(edNomEl(s)))} ?">${ic('trash', 'sm')}Supprimer</button></div>`;
     }
     const d = e.carteDemande, note = e.fantome && d && d.statut === 'demandee'
       ? `<div class="ed-demande"><b>Demande de ${esc((d.par && d.par.nom) || 'la gérante')}</b> · ${esc(dJour(d.le))}${d.note ? `<p>« ${esc(d.note)} »</p>` : ''}</div>` : '';
@@ -896,7 +896,7 @@ ACT['ed-ign-ok'] = () => {
   edEnvoyerPlan();
   edSauve(true);
   render();
-  toast(hors ? `Vue changée. ${hors} ${pl(hors, 'espace')} dépasse${hors > 1 ? 'nt' : ''} du carré : décale la vue ou ajuste ${hors > 1 ? 'leurs' : 'ses'} points.`
+  toast(hors ? `Vue changée. ${hors} ${pl(hors, 'espace')} ${pl(hors, 'dépasse', 'dépassent')} du carré : décale la vue ou ajuste ${hors > 1 ? 'leurs' : $t('ses')} points.`
     : av && av.t.els.length ? 'Vue changée : tes espaces ont suivi.' : "Vue enregistrée, avec son échelle. Ajoute maintenant tes prés.", hors ? { danger: true } : undefined);
 };
 ACT['ed-apercu'] = () => {

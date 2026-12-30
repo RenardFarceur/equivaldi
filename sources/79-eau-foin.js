@@ -80,7 +80,7 @@ ACT['pre-foin'] = d => {
   // sinon : quelle balle ? (la même que la dernière fois dans ce pré, proposée d'office)
   const der = suiviDe(p, 'foin'), defaut = der && der.balle && xs.some(x => x.b.id === der.balle) ? der.balle : xs.length === 1 ? xs[0].b.id : '';
   openSheet(`Foin mis · ${p.nom}`, `
-    ${grp('Sortie du stock', chips('fballe', xs.map(x => ({ v: x.b.id, html: `<span class="two"><span>${esc(x.b.nom)}</span><small>${x.n} en stock</small></span>` })).concat([{ v: 'aucune', l: 'Sans toucher au stock' }]), defaut || 'aucune'),
+    ${grp('Sortie du stock', chips('fballe', xs.map(x => ({ v: x.b.id, html: `<span class="two"><span>${esc(tv(x.b.nom))}</span><small>${x.n} en stock</small></span>` })).concat([{ v: 'aucune', l: 'Sans toucher au stock' }]), defaut || 'aucune'),
       'Une balle entamée sort du stock : le carnet en déduit ta consommation.')}
     ${fld('Combien ?', inp('f_fnb', der && der.nb ? der.nb : 1, 'inputmode="numeric" autocomplete="off"'))}`, {
     submit: 'Foin mis', local: true,
@@ -112,7 +112,7 @@ function suiviSection(p) {
     const x = suiviDe(p, k), n = suiviJours(p, k), retard = suiviRetard(p, k, st);
     const qui = x ? nomDe(x.par) : '';
     const s = [x ? `${x.d === todayISO() ? "Aujourd'hui" : dShort(x.d || isoLocal(x.le))} ${quandSuivi(x).startsWith('à') ? quandSuivi(x) : ''}`.trim() + (qui ? ` · ${qui}` : '') + (x.balle ? ` · ${x.nb} ${balleNom(x.balle, x.nb)}` : '') : 'Pas encore noté',
-      n ? `rappel : ${SUIVI_JOURS.find(o => o.v === String(n)).l.toLowerCase()}` : ''].filter(Boolean).join(' · ');
+      n ? `rappel : ${enBas(SUIVI_JOURS.find(o => o.v === String(n)).l)}` : ''].filter(Boolean).join(' · ');
     return `<div class="row${retard ? ' sev-warn' : ''}">${lead(SUIVI[k].icon)}<div class="row-main"><div class="row-t">${SUIVI[k].l}${retard ? ' · à faire' : ''}</div><div class="row-s">${esc(s)}</div></div></div>`;
   };
   const hist = (Array.isArray(p.suiviHist) ? p.suiviHist : []).filter(x => x && SUIVI[x.k] && Number.isFinite(x.le)).slice(0, 12);

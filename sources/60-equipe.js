@@ -1,6 +1,6 @@
 
 /* ---------- Équipe : qui fait quoi, dépenses, fiches personnelles, contacts utiles ---------- */
-const eurRond = v => num(Math.round(Number(v) || 0), 0) + ' €';
+const eurRond = v => { const m = maDevise(), c = convertir(v, deviseCarnet(), m); return c == null || m === deviseCarnet() ? eur(Math.round(Number(v) || 0)) : '≈ ' + montant(Math.round(c), m); };
 const perSeg = () => segCtl('eqPer', [['mois', 'Ce mois'], ['annee', 'Cette année'], ['tout', 'Tout']], periode(ui.eqPer).id);
 const debutT = P => P.from ? new Date(P.from + 'T00:00:00').getTime() : 0;
 const estGerante = () => !!(window.EQ_MODE && window.EQ && EQ.role === 'gerante');
@@ -174,7 +174,7 @@ function contacts() {
   return cs.slice().sort((a, b) => ord(a) - ord(b) || byName(a, b));
 }
 const rowContact = c => crow(`data-act="edit-contact" data-id="${esc(c.id)}"`,
-  `${lead(METIER_IC[c.metier] || 'user')}<span class="row-main"><span class="row-t">${esc(c.nom)}</span><span class="row-s">${esc([c.metier, c.tel].filter(Boolean).join(' · ') || 'Touche pour compléter')}</span>${c.notes ? `<span class="row-s clamp2">${esc(c.notes)}</span>` : ''}</span>`, c.tel, c.nom);
+  `${lead(METIER_IC[c.metier] || 'user')}<span class="row-main"><span class="row-t">${esc(c.nom)}</span><span class="row-s">${esc([tv(c.metier), c.tel].filter(Boolean).join(' · ') || 'Touche pour compléter')}</span>${c.notes ? `<span class="row-s clamp2">${esc(c.notes)}</span>` : ''}</span>`, c.tel, c.nom);
 function formContact(id) {
   const ex = id ? contacts().find(c => c.id === id) : null;
   if (id && !ex) return;
@@ -182,7 +182,7 @@ function formContact(id) {
   const noms = Array.from(new Set([...historyValues('soins', 'praticien'), ...historyValues('seances', 'coach')]));
   const body = `
     ${fld('Nom', inp('f_cnom', c.nom, 'required autocomplete="off" autocapitalize="words" list="dl-cnom" placeholder="ex. Dr Martin, clinique vétérinaire"'))}
-    ${grp('Métier', chips('metier', METIERS.map(x => ({ v: x, l: x })), c.metier ? [c.metier] : [], { optional: true }))}
+    ${grp('Métier', chips('metier', METIERS.map(x => ({ v: x, l: tv(x) })), c.metier ? [c.metier] : [], { optional: true }))}
     ${fld('Téléphone', inp('f_ctel', c.tel, 'type="tel" inputmode="tel" autocomplete="off"'))}
     ${fld('Notes', area('f_cnotes', c.notes, 'rows="2" placeholder="Urgences, horaires, adresse…"'))}
     ${dlist('dl-cnom', noms)}`;

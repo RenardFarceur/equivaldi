@@ -50,3 +50,6 @@ img{max-width:100%}
 .reseaux p{margin:0}
 .reseaux .btnrow{justify-content:center}
 .reseaux a.btn{text-decoration:none;min-height:44px}
+/* Réglages › Langue et devise */
+.rselect{width:auto;max-width:52%;text-align:left;text-overflow:ellipsis;font-family:inherit}
+@media (max-width:360px){.row-choix{flex-wrap:wrap}.row-choix .rselect{max-width:100%;width:100%}}

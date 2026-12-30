@@ -11,17 +11,17 @@ function formCheval(id) {
     ${photoField(h)}
     ${fld('Nom', inp('f_nom', h.nom, 'required autocomplete="off" autocapitalize="words" enterkeyhint="next"'))}
     ${fld('Date de naissance', inp('f_naiss', h.naissance, 'type="date"'), "L'âge est calculé automatiquement.")}
-    ${grp('Sexe', chips('sexe', SEXES.map(s => ({ v: s, l: s })), h.sexe, { optional: true }))}
+    ${grp('Sexe', chips('sexe', SEXES.map(s => ({ v: s, l: tv(s) })), h.sexe, { optional: true }))}
     ${pickPerson('prop', 'Propriétaire', propRef(h), { ph: 'Prénom et nom', hint: 'Facultatif. Les demi-pensions se notent ensuite dans la fiche du cheval, rubrique Propriété.' })}
-    ${fld('Race', inp('f_race', h.race, 'list="dl-race" autocomplete="off" placeholder="ex. Anglo-Arabe x Selle Français"'))}
-    ${fld('Robe', inp('f_robe', h.robe, 'list="dl-robe" autocomplete="off"'))}
+    ${fld('Race', inp('f_race', tv(h.race), 'list="dl-race" autocomplete="off" placeholder="ex. Anglo-Arabe x Selle Français"'))}
+    ${fld('Robe', inp('f_robe', tv(h.robe), 'list="dl-robe" autocomplete="off"'))}
     <div class="grid2">${fld('Taille (cm)', inp('f_taille', h.taille, 'inputmode="numeric" autocomplete="off"'))}${fld('Poids (kg)', inp('f_poids', h.poids, 'inputmode="numeric" autocomplete="off"'))}</div>
     ${fld('N° SIRE / UELN', inp('f_sire', h.sire, 'autocomplete="off" autocapitalize="characters"'))}
     ${fld('Transpondeur (puce)', inp('f_puce', h.puce, 'inputmode="numeric" autocomplete="off"'))}
     ${grp('Pastille', chips('coul', Array.from({ length: NB_COULEURS }, (_, i) => ({ v: String(i), html: `<span class="sw hc${i}"></span>`, cls: 'col', aria: `Couleur ${i + 1}` })), String(hColor(h))))}
     ${fld('Notes', area('f_notes', h.notes, 'rows="3" placeholder="Caractère, particularités, assurance…"'))}
     ${ex ? `<label class="check"><input type="checkbox" id="f_arch"${h.archive ? ' checked' : ''}> Archiver (vendu, parti…) : la fiche reste consultable</label>` : ''}
-    ${dlist('dl-race', RACES)}${dlist('dl-robe', ROBES)}`;
+    ${dlist('dl-race', RACES.map(tv))}${dlist('dl-robe', ROBES.map(tv))}`;
   openSheet(ex ? 'Modifier la fiche' : 'Nouveau cheval', body, {
     focus: ex ? null : '#f_nom',
     onMount: () => { ph = mountPhoto(h); },
@@ -35,7 +35,7 @@ function formCheval(id) {
       if (naiss && naiss > todayISO()) return 'La date de naissance ne peut pas être dans le futur.';
       const prop = readPerson('prop');
       Object.assign(h, {
-        nom, naissance: naiss || null, sexe: chipVal(f, 'sexe'), race: val('f_race'), robe: val('f_robe'),
+        nom, naissance: naiss || null, sexe: chipVal(f, 'sexe'), race: canon(val('f_race')), robe: canon(val('f_robe')),
         taille: parseNum(val('f_taille')), poids: parseNum(val('f_poids')), sire: val('f_sire'), puce: val('f_puce'),
         couleur: parseInt(chipVal(f, 'coul') || '0', 10), notes: val('f_notes'), proprietaire: prop ? prop.nom : '', propUid: prop ? prop.uid : null
       });
@@ -73,13 +73,13 @@ function formProp(hid) {
   if (!h) return;
   const pe = pensionDe(h);
   openSheet(`Propriétaire de ${h.nom}`, pickPerson('prop', 'Propriétaire', propRef(h), { ph: 'Prénom et nom', hint: "Une personne de l'équipe, ou « Autre personne » si elle n'a pas de compte. Invitée avec le rôle « Propriétaire », elle voit ce cheval dans l'appli." })
-    + `<div class="grid2">${fld('Pension (€ par mois)', inp('f_pens', pe ? String(pe.montant) : '', 'inputmode="decimal" placeholder="Aucune"'))}${fld('Depuis le', inp('f_pensd', pe && pe.depuis ? pe.depuis : '', 'type="date"'))}</div>
+    + `<div class="grid2">${fld(`Pension (${signe()} par mois)`, inp('f_pens', pe ? String(pe.montant) : '', 'inputmode="decimal" placeholder="Aucune"'))}${fld('Depuis le', inp('f_pensd', pe && pe.depuis ? pe.depuis : '', 'type="date"'))}</div>
       <p class="note">Avec une pension, le propriétaire reçoit chaque mois un relevé : la pension, plus les soins, cours et engagements avancés par l'écurie (Équipe › Pension).</p>`, {
     onSubmit: () => {
       const r = readPerson('prop'), cur = cheval(hid);
       if (!cur) return;
       const mt = parseFloat(String(val('f_pens')).replace(',', '.'));
-      if (val('f_pens') && !(Number.isFinite(mt) && mt >= 0)) return 'Indique le montant de la pension en euros.';
+      if (val('f_pens') && !(Number.isFinite(mt) && mt >= 0)) return 'Indique le montant de la pension.';
       const pension = Number.isFinite(mt) && mt > 0 ? { montant: Math.round(mt * 100) / 100, depuis: validISO(val('f_pensd')) ? val('f_pensd') : null } : null;
       put('chevaux', Object.assign({}, cur, { proprietaire: r ? r.nom : '', propUid: r ? r.uid : null, pension }));
       toast(r ? `Propriétaire : ${nomCourt(r)}${pension ? ` · pension ${eur(pension.montant)} par mois` : ''}` : 'Propriétaire retiré');
@@ -101,7 +101,7 @@ function formDP(hid, id) {
     ${h0 ? '' : grp('Cheval', chips('h', horseOpts(hs), hs.length === 1 ? [hs[0].id] : []))}
     ${pickPerson('dp', 'Demi-pensionnaire', x.qui, { ph: 'Prénom et nom', hint: membres().length ? "Une personne de l'équipe, ou « Autre personne » si elle n'a pas de compte." : '' })}
     ${grp('Ses jours', chips('jours', JOURS.map(j => ({ v: String(j.id), l: j.l })), (x.jours || []).map(String), { multi: true }), "Ils s'affichent sur l'accueil le jour venu, pour que personne d'autre ne prévoie le cheval.")}
-    ${fld('Participation (€ par mois)', inp('f_dpeur', x.part != null ? String(x.part).replace('.', ',') : '', numAttr + ' placeholder="ex. 150"'), 'Facultatif.')}
+    ${fld(`Participation (${signe()} par mois)`, inp('f_dpeur', x.part != null ? decTxt(x.part) : '', numAttr + ' placeholder="ex. 150"'), 'Facultatif.')}
     <div class="grid2">${fld('Depuis le', inp('f_deb', x.debut, 'type="date"'))}${fld("Jusqu'au", inp('f_dfin', x.fin, 'type="date"'), 'Vide : en cours.')}</div>
     ${fld('Conditions', area('f_notes', x.notes, 'rows="3" placeholder="Cours compris, concours, assurance, frais partagés…"'))}`;
   openSheet(h0 ? `Demi-pension · ${h0.nom}` : 'Demi-pension', body, {
@@ -137,16 +137,16 @@ function formRation(hid, lid) {
   if (!l) return;
   const used = Array.from(new Set(chevaux(true).flatMap(x => (x.ration || []).map(y => y.aliment)).filter(Boolean)));
   const body = `
-    ${fld('Aliment', inp('f_alim', l.aliment, 'list="dl-alim" autocomplete="off" required'))}
-    <div class="wrap">${ALIM_RAPIDES.map(a => `<button type="button" class="chip" data-act="fill" data-target="f_alim" data-fill="${esc(a)}">${esc(a)}</button>`).join('')}</div>
-    ${fld('Quantité par repas', inp('f_qte', l.qte != null ? String(l.qte).replace('.', ',') : '', numAttr + ' placeholder="ex. 1,5"'), 'Pour le foin, note-la en kg : elle sert à calculer ton autonomie.')}
-    ${grp('Unité', chips('unite', UNITES.map(u => ({ v: u, l: u })), l.unite || 'kg'))}
+    ${fld('Aliment', inp('f_alim', tv(l.aliment), 'list="dl-alim" autocomplete="off" required'))}
+    <div class="wrap">${ALIM_RAPIDES.map(a => `<button type="button" class="chip" data-act="fill" data-target="f_alim" data-fill="${esc(tv(a))}">${esc(tv(a))}</button>`).join('')}</div>
+    ${fld('Quantité par repas', inp('f_qte', l.qte != null ? decTxt(l.qte) : '', numAttr + ' placeholder="ex. 1,5"'), 'Pour le foin, note-la en kg : elle sert à calculer ton autonomie.')}
+    ${grp('Unité', chips('unite', UNITES.map(u => ({ v: u, l: tv(u) })), l.unite || 'kg'))}
     ${grp('Repas', chips('repas', REPAS.map(r => ({ v: r.id, l: r.label })), l.repas || [], { multi: true }), 'La quantité est donnée à chaque repas choisi.')}
-    ${dlist('dl-alim', Array.from(new Set([...used, ...ALIMENTS])))}`;
+    ${dlist('dl-alim', Array.from(new Set([...used, ...ALIMENTS].map(tv))))}`;
   openSheet(lid ? `Ration de ${h.nom}` : `Ajouter à la ration de ${h.nom}`, body, {
     focus: lid ? null : '#f_alim',
     onSubmit: f => {
-      const aliment = val('f_alim');
+      const aliment = canon(val('f_alim'));
       if (!aliment) return "Indique l'aliment.";
       const raw = val('f_qte'), qte = parseNum(raw);
       if (raw && (qte == null || qte <= 0)) return 'La quantité doit être un nombre positif, par exemple 1,5.';
@@ -155,7 +155,7 @@ function formRation(hid, lid) {
       Object.assign(l, { aliment, qte, unite: chipVal(f, 'unite') || 'kg', repas });
       if (!lid) { l.id = uid(); lines.push(l); }
       put('chevaux', Object.assign({}, h, { ration: lines }));
-      toast(lid ? 'Ration mise à jour' : `${aliment} ajouté à la ration`);
+      toast(lid ? 'Ration mise à jour' : `${tv(aliment)} ajouté à la ration`);
     },
     onDelete: lid ? () => { put('chevaux', Object.assign({}, h, { ration: lines.filter(x => x.id !== lid) })); toast('Aliment retiré de la ration'); } : null,
     delLabel: 'Retirer'
@@ -199,7 +199,7 @@ function formSoin(id, pre = {}) {
     ${ex && ex.statut === 'prevu' ? `<button type="button" class="btn" id="b_done">${ic('check', 'sm')}Marquer fait aujourd'hui</button>` : ''}
     <div id="w_gere"${statut0 === 'fait' ? '' : ' hidden'}>${membres().length === 1 ? '' : pickPerson('gere', 'Géré par', s.gerePar || null, { moi: true, hint: 'La personne présente au rendez-vous ou qui a fait le soin.' })}<p class="note crot-note" id="w_gpts"></p></div>
     <div class="grid2">${fld('Praticien', inp('f_prat', s.praticien, 'list="dl-prat" autocomplete="off"'))}${fld('Produit', inp('f_prod', s.produit, 'list="dl-prod" autocomplete="off" placeholder="vaccin, vermifuge…"'))}</div>
-    <div class="grid2">${fld('Coût (€)', inp('f_cout', s.cout != null ? String(s.cout).replace('.', ',') : '', numAttr))}${fld('Prochain rappel', inp('f_proch', s.prochain, 'type="date"'), 'Vide : calculé selon les réglages')}</div>
+    <div class="grid2">${fld(`Coût (${signe()})`, inp('f_cout', s.cout != null ? decTxt(s.cout) : '', numAttr))}${fld('Prochain rappel', inp('f_proch', s.prochain, 'type="date"'), 'Vide : calculé selon les réglages')}</div>
     ${payeField(s.payePar, 'f_cout', Number(s.cout) || 0)}
     ${fld('Notes', area('f_notes', s.notes, 'rows="2"'))}
     ${dlist('dl-prat', historyValues('soins', 'praticien'))}${dlist('dl-prod', historyValues('soins', 'produit'))}`;

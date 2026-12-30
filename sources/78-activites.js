@@ -94,7 +94,7 @@ function majPris() {
 /* ----- Cartes et listes ----- */
 function actCard(a) {
   const mien = monInscription(a.id), n = placesPrises(a), neuf = actVuSession != null && (a.le || 0) > actVuSession && !(a.par && a.par.uid === moiUid());
-  const meta = [heureTxt(a.heure), a.kind === 'cours' ? a.coach : a.discipline, a.lieu && a.titre ? a.lieu : '', validISO(a.dateFin) && a.dateFin > a.date ? `jusqu'au ${dShort(a.dateFin)}` : ''].filter(Boolean).join(' · ');
+  const meta = [heureTxt(a.heure), a.kind === 'cours' ? a.coach : tv(a.discipline), a.lieu && a.titre ? tv(a.lieu) : '', validISO(a.dateFin) && a.dateFin > a.date ? `jusqu'au ${dShort(a.dateFin)}` : ''].filter(Boolean).join(' · ');
   const places = Number.isFinite(a.places) && a.places > 0 ? (n != null ? `${n} / ${a.places}` : `${a.places} ${pl(a.places, 'place')}`) : (n ? `${n} ${pl(n, 'inscrit')}` : '');
   const pills = [
     a.statut === 'annule' ? '<span class="pill danger">Annulé</span>' : '',
@@ -166,9 +166,9 @@ VIEWS.activite = p => {
   if (gere) marquerInscVues(a.id);
   const n = placesPrises(a);
   const items = [
-    ['Quand', actQuand(a)], ['Où', a.lieu], [a.kind === 'cours' ? 'Enseignant' : 'Discipline', a.kind === 'cours' ? a.coach : a.discipline],
+    ['Quand', actQuand(a)], ['Où', tv(a.lieu)], [a.kind === 'cours' ? 'Enseignant' : 'Discipline', a.kind === 'cours' ? a.coach : tv(a.discipline)],
     [a.kind === 'concours' ? 'Épreuves prévues' : 'Niveau', a.kind === 'concours' ? a.epreuves : a.niveau],
-    ['Places', Number.isFinite(a.places) && a.places > 0 ? (n != null ? `${n} prise${n > 1 ? 's' : ''} sur ${a.places}` : `${a.places}`) : ''],
+    ['Places', Number.isFinite(a.places) && a.places > 0 ? (n != null ? `${n} ${pl(n, 'prise')} sur ${a.places}` : `${a.places}`) : ''],
     ['Prix', a.prix], [a.kind === 'concours' ? 'Clôture des engagements' : "Inscriptions jusqu'au", validISO(a.cloture) ? dFull(a.cloture) : '']
   ].filter(x => x[1]);
   let html = `${a.statut === 'annule' ? `<div class="banner ro">${ic('alert')}<div class="row-main"><b>${a.kind === 'cours' ? 'Cours annulé' : 'Sortie annulée'}</b>${a.annuleNote ? `<span class="small">${esc(a.annuleNote)}</span>` : ''}</div></div>` : ''}
@@ -224,24 +224,24 @@ function formActivite(id, pre = {}) {
   const kind = ex ? ex.kind : pre.kind === 'concours' ? 'concours' : 'cours', co = kind === 'cours';
   const a = ex ? clone(ex) : pre.copy ? Object.assign(clone(pre.copy), { id: undefined, date: '', cloture: null, statut: 'ouvert', cr: '', pris: 0 })
     : { kind, titre: '', date: '', heure: '', duree: co ? 60 : null, lieu: co ? lastUsed('activites', 'lieu') : '', coach: co ? lastUsed('activites', 'coach') : '', places: null, statut: 'ouvert' };
-  const lieux = Array.from(new Set([...historyValues('activites', 'lieu'), ...(co ? LIEUX : [])]));
+  const lieux = Array.from(new Set([...historyValues('activites', 'lieu'), ...(co ? LIEUX : [])].map(tv)));
   const body = co ? `
     ${fld('Intitulé', inp('f_atitre', a.titre, 'maxlength="60" list="l_acours" autocomplete="off" required placeholder="ex. Obstacle · Galop 4-5"'))}
     <datalist id="l_acours">${Array.from(new Set([...historyValues('activites', 'titre'), ...COURS_IDEES])).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="grid2">${fld('Date', inp('f_adate', a.date, 'type="date" required'))}${fld('Heure', inp('f_aheure', a.heure, 'type="time"'))}</div>
     <div class="grid2">${fld('Durée (min)', inp('f_aduree', a.duree, 'inputmode="numeric" autocomplete="off"'))}${fld('Places', inp('f_aplaces', a.places, 'inputmode="numeric" autocomplete="off" placeholder="sans limite"'))}</div>
-    ${fld('Lieu', inp('f_alieu', a.lieu, 'maxlength="60" list="l_alieu" autocomplete="off"'))}<datalist id="l_alieu">${lieux.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    ${fld('Lieu', inp('f_alieu', tv(a.lieu), 'maxlength="60" list="l_alieu" autocomplete="off"'))}<datalist id="l_alieu">${lieux.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="grid2">${fld('Enseignant', inp('f_acoach', a.coach, 'maxlength="60" autocomplete="off"'))}${fld('Niveau', inp('f_aniv', a.niveau, 'maxlength="40" autocomplete="off" placeholder="ex. Galop 4-5"'))}</div>
-    <div class="grid2">${fld('Prix', inp('f_aprix', a.prix, 'maxlength="40" autocomplete="off" placeholder="ex. 25 € ou carte"'), 'Pour information.')}${fld("Inscriptions jusqu'au", inp('f_aclot', a.cloture, 'type="date"'), 'Vide : jusqu\'au jour même.')}</div>
+    <div class="grid2">${fld('Prix', inp('f_aprix', a.prix, `maxlength="40" autocomplete="off" placeholder="ex. 25 ${signe()} ou carte"`), 'Pour information.')}${fld("Inscriptions jusqu'au", inp('f_aclot', a.cloture, 'type="date"'), 'Vide : jusqu\'au jour même.')}</div>
     ${fld('À savoir', area('f_anote', a.note, 'rows="2" maxlength="500" placeholder="Matériel à prévoir, thème de la séance…"'))}
     ${ex ? '' : grp('Répéter', chips('rep', [{ v: '1', l: 'Une fois' }, { v: '4', l: '4 semaines' }, { v: '8', l: '8 semaines' }, { v: '12', l: '12 semaines' }], '1'), 'Le même cours chaque semaine, le même jour à la même heure.')}`
     : `
     ${fld('Concours (lieu ou nom)', inp('f_atitre', a.titre, 'maxlength="60" autocomplete="off" required placeholder="ex. Poitiers · CSO Club et Amateur"'))}
     <div class="grid2">${fld('Date', inp('f_adate', a.date, 'type="date" required'))}${fld('Dernier jour', inp('f_afin', a.dateFin, 'type="date"'), 'Si plusieurs jours.')}</div>
-    ${grp('Discipline', chips('adisc', DISCIPLINES.map(x => ({ v: x, l: x })), a.discipline ? [a.discipline] : []))}
+    ${grp('Discipline', chips('adisc', DISCIPLINES.map(x => ({ v: x, l: tv(x) })), a.discipline ? [a.discipline] : []))}
     ${fld('Épreuves prévues', inp('f_aepr', a.epreuves, 'maxlength="120" autocomplete="off" placeholder="ex. Club 2, Club 1, Amateur 3"'))}
     <div class="grid2">${fld('Clôture des engagements', inp('f_aclot', a.cloture, 'type="date"'), 'Après, plus d\'inscription.')}${fld('Places', inp('f_aplaces', a.places, 'inputmode="numeric" autocomplete="off" placeholder="sans limite"'), 'Dans le camion, par exemple.')}</div>
-    ${fld('Frais', inp('f_aprix', a.prix, 'maxlength="40" autocomplete="off" placeholder="ex. transport 30 € + engagement"'), 'Pour information.')}
+    ${fld('Frais', inp('f_aprix', a.prix, `maxlength="40" autocomplete="off" placeholder="ex. transport 30 ${signe()} + engagement"`), 'Pour information.')}
     ${fld('À savoir', area('f_anote', a.note, 'rows="2" maxlength="500" placeholder="Heure de départ, qui emmène, coaching sur place…"'))}`;
   openSheet(ex ? actTitre(ex) : co ? 'Proposer un cours' : 'Proposer une sortie en concours', body, {
     submit: ex ? 'Enregistrer' : 'Proposer',
@@ -258,7 +258,7 @@ function formActivite(id, pre = {}) {
       if (co) {
         const du = val('f_aduree') === '' ? null : Math.round(Number(val('f_aduree')));
         if (du != null && (!Number.isFinite(du) || du < 5 || du > 600)) return 'La durée va de 5 à 600 minutes.';
-        Object.assign(a, { heure: /^\d{2}:\d{2}$/.test(val('f_aheure')) ? val('f_aheure') : '', duree: du, lieu: val('f_alieu'), coach: val('f_acoach'), niveau: val('f_aniv') });
+        Object.assign(a, { heure: /^\d{2}:\d{2}$/.test(val('f_aheure')) ? val('f_aheure') : '', duree: du, lieu: canon(val('f_alieu')), coach: val('f_acoach'), niveau: val('f_aniv') });
       } else {
         const fin = val('f_afin') || null;
         if (fin && (!validISO(fin) || fin < d)) return 'Le dernier jour doit être après le premier.';
@@ -449,7 +449,7 @@ function agendaActivites(items, t, lim) {
   if (!activitesOuvertes()) return;
   activites().filter(a => a.statut !== 'annule' && a.date >= t && a.date <= lim && (estInvite() ? jeViens(a.id) : true)).forEach(a => {
     const n = inscrits(a.id).length;
-    items.push({ d: a.date, h: a.heure || '', icon: KINDS[a.kind].icon, t: actTitre(a), s: [heureTxt(a.heure), a.kind === 'cours' ? a.coach : a.discipline, a.lieu && a.titre ? a.lieu : '', estInvite() ? 'Tu es inscrit·e' : `${n} ${pl(n, 'inscrit')}`].filter(Boolean).join(' · '), act: `data-act="open-activite" data-id="${esc(a.id)}"` });
+    items.push({ d: a.date, h: a.heure || '', icon: KINDS[a.kind].icon, t: actTitre(a), s: [heureTxt(a.heure), a.kind === 'cours' ? a.coach : tv(a.discipline), a.lieu && a.titre ? tv(a.lieu) : '', estInvite() ? 'Tu es inscrit·e' : `${n} ${pl(n, 'inscrit')}`].filter(Boolean).join(' · '), act: `data-act="open-activite" data-id="${esc(a.id)}"` });
   });
 }
 /* L'accueil d'un cavalier : ses inscriptions, les nouveautés, rien du carnet */

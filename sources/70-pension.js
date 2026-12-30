@@ -58,9 +58,8 @@ async function majPartages() {
 }
 
 /* ----- Relevés : pension du mois et frais avancés par l'écurie ----- */
-const MOIS_NOMS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const moisDe = iso => String(iso || todayISO()).slice(0, 7);
-const moisTxt = m => { const [y, n] = String(m).split('-').map(Number); return `${MOIS_NOMS[(n || 1) - 1]} ${y}`; };
+const moisTxt = m => { return fmt(`${m}-01`, { month: 'long', year: 'numeric' }); };
 const moisDecale = (m, d) => { const [y, n] = m.split('-').map(Number), t = new Date(Date.UTC(y, n - 1 + d, 1)); return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, '0')}`; };
 const finMois = m => { const [y, n] = m.split('-').map(Number); return `${m}-${String(new Date(Date.UTC(y, n, 0)).getUTCDate()).padStart(2, '0')}`; };
 const cleProprio = r => r.uid ? r.uid : 'n-' + String(r.nom || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
@@ -84,14 +83,14 @@ function lignesCalculees(P, m) {
   const dans = d => validISO(d) && d >= deb && d <= fin;
   P.chevaux.forEach(h => {
     const pe = pensionDe(h);
-    if (pe && (!pe.depuis || pe.depuis <= fin)) L.push({ id: 'p-' + h.id, date: deb, libelle: `Pension ${/^[aeiouyhâàéèêëîïôöûü]/i.test(h.nom) ? "d'" : 'de '}${h.nom}`, montant: pe.montant, type: 'pension' });
+    if (pe && (!pe.depuis || pe.depuis <= fin)) L.push({ id: 'p-' + h.id, date: deb, libelle: LANGUE === 'fr' && /^[aeiouyhâàéèêëîïôöûü]/i.test(h.nom) ? `Pension d'${h.nom}` : `Pension de ${h.nom}`, montant: pe.montant, type: 'pension' });
   });
   list('soins').filter(s => hs.has(s.horseId) && s.statut !== 'prevu' && dans(s.date) && Number(s.cout) > 0 && avance(s.payePar))
     .forEach(s => L.push({ id: 's-' + s.id, date: s.date, libelle: `${soinLabel(s)} · ${hNom(s.horseId)}${s.praticien ? ' (' + s.praticien + ')' : ''}`, montant: Number(s.cout), type: 'soin', avance: nomDe(s.payePar) }));
   list('concours').filter(c => hs.has(c.horseId) && c.statut !== 'forfait' && dans(c.date) && Number(c.frais) > 0 && avance(c.payePar))
-    .forEach(c => L.push({ id: 'c-' + c.id, date: c.date, libelle: `Engagement ${c.lieu || c.discipline || 'concours'} · ${hNom(c.horseId)}`, montant: Number(c.frais), type: 'concours', avance: nomDe(c.payePar) }));
+    .forEach(c => L.push({ id: 'c-' + c.id, date: c.date, libelle: `Engagement ${c.lieu || tv(c.discipline) || $t('concours')} · ${hNom(c.horseId)}`, montant: Number(c.frais), type: 'concours', avance: nomDe(c.payePar) }));
   list('seances').filter(s => hs.has(s.horseId) && s.statut !== 'prevu' && dans(s.date) && Number(s.cout) > 0 && avance(s.payePar))
-    .forEach(s => L.push({ id: 'e-' + s.id, date: s.date, libelle: `${s.type || 'Cours'}${s.coach ? ' avec ' + s.coach : ''} · ${hNom(s.horseId)}`, montant: Number(s.cout), type: 'cours', avance: nomDe(s.payePar) }));
+    .forEach(s => L.push({ id: 'e-' + s.id, date: s.date, libelle: `${tv(s.type) || 'Cours'}${s.coach ? ' avec ' + s.coach : ''} · ${hNom(s.horseId)}`, montant: Number(s.cout), type: 'cours', avance: nomDe(s.payePar) }));
   return L.sort((a, b) => (a.type === 'pension' ? -1 : 0) - (b.type === 'pension' ? -1 : 0) || a.date.localeCompare(b.date));
 }
 /* Brouillon de la gérante (lignes écartées, lignes ajoutées), gardé sur son téléphone jusqu'à l'envoi */
@@ -149,7 +148,7 @@ VIEWS.releve = p => {
   const lignes = R.lignes.map(l => `<div class="row rel-l${l.exclu ? ' exclu' : ''}">
       ${g && !(env && env.statut === 'regle') ? `<button type="button" class="rel-tog" role="switch" aria-checked="${!l.exclu}" aria-label="Compter cette ligne" data-act="rel-tog" data-cle="${esc(P.cle)}" data-m="${m}" data-id="${esc(l.id)}"><i></i></button>` : ''}
       <div class="row-main"><div class="row-t">${esc(l.libelle)}</div><div class="row-s">${esc([l.type === 'pension' ? moisTxt(m) : dShort(l.date), l.avance ? 'avancé par ' + l.avance : l.type === 'autre' ? 'ajouté à la main' : ''].filter(Boolean).join(' · '))}</div></div>
-      <b class="rel-mt">${eur(l.montant)}</b>${l.type === 'autre' && g ? `<button type="button" class="iconbtn" data-act="rel-del" data-cle="${esc(P.cle)}" data-m="${m}" data-id="${esc(l.id)}" aria-label="Retirer cette ligne">${ic('trash', 'sm')}</button>` : ''}</div>`).join('');
+      <b class="rel-mt">${montantExact(l.montant)}</b>${l.type === 'autre' && g ? `<button type="button" class="iconbtn" data-act="rel-del" data-cle="${esc(P.cle)}" data-m="${m}" data-id="${esc(l.id)}" aria-label="Retirer cette ligne">${ic('trash', 'sm')}</button>` : ''}</div>`).join('');
   const etat = env ? `<p class="note">${env.statut === 'regle' ? `Réglé le ${dShort(isoOf(new Date(env.regleLe || env.envoyeLe)))}` : `Envoyé le ${dShort(isoOf(new Date(env.envoyeLe)))}${sigLignes(R.lignes) !== sigLignes(env.lignes || []) ? ` (${eur(env.total)}) : des lignes ont changé depuis, renvoie-le` : ''}`}.</p>` : '';
   const actions = g ? `<div class="btnrow">
       ${P.uid && !(env && env.statut === 'regle') ? `<button type="button" class="btn primary" data-act="rel-envoyer" data-cle="${esc(P.cle)}" data-m="${m}">${ic('partage', 'sm')}${env ? 'Renvoyer' : 'Envoyer'} à ${esc(P.nom)}</button>` : ''}
@@ -162,7 +161,7 @@ VIEWS.releve = p => {
     html: `<div class="wrap rel-mois">${[-1, 0, 1].map(d => { const x = moisDecale(m, d); return x > moisDe() ? '' : `<button type="button" class="btn small${x === m ? ' primary' : ''}" data-act="rel-voir" data-cle="${esc(P.cle)}" data-m="${x}">${moisTxt(x)}</button>`; }).join('')}</div>`
       + section(moisTxt(m), `<div class="list">${lignes || '<div class="row"><div class="row-s">Rien ce mois-ci</div></div>'}</div>
         ${g && !(env && env.statut === 'regle') ? `<button type="button" class="link" data-act="rel-ajout" data-cle="${esc(P.cle)}" data-m="${m}" style="align-self:flex-start">${ic('plus', 'sm')}Ajouter une ligne</button>` : ''}
-        <div class="rel-total"><span>Total</span><b>${eur(R.total)}</b></div>${etat}`)
+        <div class="rel-total"><span>Total</span><b>${montantExact(R.total)}</b></div>${etat}`)
       + actions
   };
 };
@@ -171,11 +170,11 @@ ACT['rel-tog'] = d => { majBrouillon(d.cle, d.m, b => { const s = new Set(b.excl
 ACT['rel-del'] = d => { majBrouillon(d.cle, d.m, b => { b.extras = b.extras.filter(x => x.id !== d.id); return b; }); render(); };
 ACT['rel-ajout'] = d => {
   openSheet('Ajouter une ligne', fld('Libellé', inp('f_rlib', '', 'placeholder="Couverture lavée, complément, transport…" maxlength="80"'))
-    + fld('Montant (€)', inp('f_rmt', '', 'inputmode="decimal" placeholder="0"'))
+    + fld(`Montant (${signe()})`, inp('f_rmt', '', 'inputmode="decimal" placeholder="0"'))
     + fld('Date', inp('f_rdate', todayISO() < `${d.m}-01` || todayISO() > finMois(d.m) ? `${d.m}-01` : todayISO(), `type="date" min="${d.m}-01" max="${finMois(d.m)}"`)), {
     local: true, focus: '#f_rlib',
     onSubmit: () => {
-      const lib = val('f_rlib'), mt = parseFloat(String(val('f_rmt')).replace(',', '.'));
+      const lib = val('f_rlib'), mt = parseNum(val('f_rmt'));
       if (!lib) return 'Indique le libellé.';
       if (!Number.isFinite(mt) || mt === 0) return 'Indique le montant.';
       majBrouillon(d.cle, d.m, b => { b.extras.push({ id: 'x-' + uid(), libelle: lib.slice(0, 80), montant: Math.round(mt * 100) / 100, date: validISO(val('f_rdate')) ? val('f_rdate') : `${d.m}-01` }); return b; });
@@ -184,7 +183,7 @@ ACT['rel-ajout'] = d => {
   });
 };
 const texteReleve = (P, m, R) => [`Relevé de ${moisTxt(m)} · ${(ecurieOuverte() || {}).nom || 'écurie'}`, `Pour ${P.nom}`, '',
-  ...R.lignes.filter(l => !l.exclu).map(l => `${l.type === 'pension' ? '' : dShort(l.date) + ' · '}${l.libelle} : ${eur(l.montant)}`), '', `Total : ${eur(R.total)}`].join('\n');
+  ...R.lignes.filter(l => !l.exclu).map(l => `${l.type === 'pension' ? '' : dShort(l.date) + ' · '}${l.libelle} : ${montantExact(l.montant)}`), '', `Total : ${montantExact(R.total)}`].join('\n');
 function trouveP(d) { return proprietairesPension().find(x => x.cle === d.cle); }
 ACT['rel-copier'] = async d => {
   const P = trouveP(d);
@@ -195,7 +194,7 @@ ACT['rel-copier'] = async d => {
 async function ecrireReleveDe(P, m, statut) {
   const R = releveDe(P, m), env = releveEnvoye(P.cle, m), now = Date.now();
   const doc = { proprio: P.uid || '', nom: P.nom, mois: m, chevaux: P.chevaux.map(h => h.nom),
-    lignes: R.lignes.filter(l => !l.exclu).map(l => ({ id: l.id, date: l.date, libelle: l.libelle, montant: Number(l.montant), type: l.type, avance: l.avance || '' })),
+    lignes: R.lignes.filter(l => !l.exclu).map(l => ({ id: l.id, date: l.date, libelle: l.libelle, montant: Number(l.montant), type: l.type, avance: l.avance || '', devise: deviseCarnet() })),
     total: R.total, statut, envoyeLe: env && env.envoyeLe && statut === 'regle' ? env.envoyeLe : now, regleLe: statut === 'regle' ? now : null, par: { uid: me.uid, nom: moiNom() } };
   if (env && statut === 'envoye' && env.statut === 'regle') { doc.lignes = env.lignes; doc.total = env.total; doc.envoyeLe = env.envoyeLe; }
   await EQ.ecrireReleve(idReleve(P.cle, m), doc);
@@ -236,9 +235,9 @@ function accueilProprio() {
     const s7 = list('seances').filter(s => s.horseId === h.id && s.statut !== 'prevu' && validISO(s.date) && s.date > addDays(t, -7) && s.date <= t).length;
     const ds = list('soins').filter(s => s.horseId === h.id && s.statut !== 'prevu').sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
     return `<button type="button" class="row" data-act="open-cheval" data-id="${h.id}">${av(h, 'm')}<div class="row-main"><div class="row-t">${esc(h.nom)}</div>
-      <div class="row-s">${esc([ou, s7 ? `${s7} ${pl2(s7, 'séance')} cette semaine` : '', ds ? `${soinLabel(ds)} le ${dShort(ds.date)}` : ''].filter(Boolean).join(' · '))}</div></div><span class="row-end">${ic('next', 'sm')}</span></button>`;
+      <div class="row-s">${esc([ou, s7 ? `${s7} ${$pl(s7, 'séance', 'séances')} cette semaine` : '', ds ? `${soinLabel(ds)} le ${dShort(ds.date)}` : ''].filter(Boolean).join(' · '))}</div></div><span class="row-end">${ic('next', 'sm')}</span></button>`;
   }).join('')}</div>`));
-  const al = alerts().filter(a => !/data-act="(pre|open-pre|move|foin|foin-out-pick|open-stock)"/.test(a.act || '') && !/^Foin/.test(a.t || ''));
+  const al = alerts().filter(a => !/data-act="(pre|open-pre|move|foin|foin-out-pick|open-stock)"/.test(a.act || '') && !a.foin);
   html.push(section('À surveiller', al.length ? `<div class="list">${al.map(rowAlert).join('')}</div>` : emptyH('Tout est à jour', 'Les rappels de vaccins, de vermifuge et de maréchal de tes chevaux s\'afficheront ici.')));
   html.push(agendaSection());
   if (!REL) chargerReleves();
@@ -246,9 +245,11 @@ function accueilProprio() {
   if (r) html.push(section('Dernier relevé', `<div class="list">${ligneReleveProprio(r)}</div>`, `<button type="button" class="link" data-act="go" data-tab="releves">Tous ${ic('next', 'sm')}</button>`));
   return { title: "Aujourd'hui", html: html.join('') };
 }
-const pl2 = (n, s) => pl(n, s);
+/* Ce que le propriétaire doit payer : le montant exact dans la devise du relevé, et l'équivalent dans la sienne */
+const deviseReleve = r => { const l = (r.lignes || []).find(x => DEVISES.includes(x.devise)); return l ? l.devise : 'EUR'; };
+const montantReleve = (v, r) => { const d = deviseReleve(r), x = prixPourMoi(v, d); return montant(v, d) + (x.startsWith('≈') ? ` (${x})` : ''); };
 const ligneReleveProprio = r => `<button type="button" class="row" data-act="rel-proprio" data-id="${esc(r.id)}">${lead('euro')}<div class="row-main"><div class="row-t">${esc(moisTxt(r.mois))}</div><div class="row-s">${esc((r.chevaux || []).join(', '))}</div></div>
-  <span class="row-end rel-fin"><b>${eur(r.total)}</b>${r.statut === 'regle' ? '<span class="pill ok">Réglé</span>' : '<span class="pill warn">À régler</span>'}</span></button>`;
+  <span class="row-end rel-fin"><b>${montantReleve(r.total, r)}</b>${r.statut === 'regle' ? '<span class="pill ok">Réglé</span>' : '<span class="pill warn">À régler</span>'}</span></button>`;
 VIEWS.releves = () => {
   if (!REL) chargerReleves();
   const l = (REL || []).slice().sort((a, b) => String(b.mois).localeCompare(String(a.mois)));
@@ -261,8 +262,8 @@ VIEWS.relProprio = p => {
   if (!r) return { title: 'Relevé', back: true, html: emptyH('Relevé introuvable', '') };
   return {
     title: `Relevé · ${moisTxt(r.mois)}`, back: true,
-    html: section(esc((r.chevaux || []).join(', ')), `<div class="list">${(r.lignes || []).map(l => `<div class="row rel-l"><div class="row-main"><div class="row-t">${esc(l.libelle)}</div><div class="row-s">${esc([l.type === 'pension' ? moisTxt(r.mois) : dShort(l.date), l.avance ? 'avancé par ' + l.avance : ''].filter(Boolean).join(' · '))}</div></div><b class="rel-mt">${eur(l.montant)}</b></div>`).join('')}</div>
-      <div class="rel-total"><span>Total</span><b>${eur(r.total)}</b></div>
+    html: section(esc((r.chevaux || []).join(', ')), `<div class="list">${(r.lignes || []).map(l => `<div class="row rel-l"><div class="row-main"><div class="row-t">${esc(l.libelle)}</div><div class="row-s">${esc([l.type === 'pension' ? moisTxt(r.mois) : dShort(l.date), l.avance ? 'avancé par ' + l.avance : ''].filter(Boolean).join(' · '))}</div></div><b class="rel-mt">${montant(l.montant, deviseReleve(r))}</b></div>`).join('')}</div>
+      <div class="rel-total"><span>Total</span><b>${montantReleve(r.total, r)}</b></div>
       <p class="note">${r.statut === 'regle' ? `Réglé le ${dShort(isoOf(new Date(r.regleLe || r.envoyeLe)))}. Merci !` : `Envoyé le ${dShort(isoOf(new Date(r.envoyeLe)))} par ${esc((r.par && r.par.nom) || 'la gérante')}. À régler directement à l'écurie.`}</p>`)
       + `<div class="btnrow"><button type="button" class="btn" data-act="rel-pdf-p" data-id="${esc(r.id)}">${ic('download', 'sm')}Imprimer ou enregistrer en PDF</button></div>`
   };
@@ -276,8 +277,8 @@ function releveDocHtml(o) {
     <header class="cn-tete"><div><p class="cn-sur">Relevé de pension · ${esc(moisTxt(o.mois))}</p><h2>${esc(o.nom)}</h2></div><p class="cn-date">Édité le ${dFull(todayISO())}</p></header>
     <dl class="cn-id">${e.nom ? `<dt>Écurie</dt><dd>${esc([e.nom, e.commune].filter(Boolean).join(', '))}</dd>` : ''}<dt>${(o.chevaux || []).length > 1 ? 'Chevaux' : 'Cheval'}</dt><dd>${esc((o.chevaux || []).join(', ') || '—')}</dd><dt>Période</dt><dd>${esc(moisTxt(o.mois))}</dd></dl>
     <section class="cn-bloc"><table><thead><tr><th>Date</th><th>Détail</th><th class="cn-mt">Montant</th></tr></thead><tbody>
-      ${lignes.map(l => `<tr><td>${l.type === 'pension' ? esc(moisTxt(o.mois)) : esc(dFull(l.date))}</td><td>${esc(l.libelle)}${l.avance ? `<br><span class="cn-vide">avancé par ${esc(l.avance)}</span>` : ''}</td><td class="cn-mt">${eur(l.montant)}</td></tr>`).join('') || '<tr><td colspan="3">Rien ce mois-ci</td></tr>'}
-    </tbody><tfoot><tr><th colspan="2">Total</th><th class="cn-mt">${eur(o.total)}</th></tr></tfoot></table></section>
+      ${lignes.map(l => `<tr><td>${l.type === 'pension' ? esc(moisTxt(o.mois)) : esc(dFull(l.date))}</td><td>${esc(l.libelle)}${l.avance ? `<br><span class="cn-vide">avancé par ${esc(l.avance)}</span>` : ''}</td><td class="cn-mt">${montant(l.montant, deviseReleve(o))}</td></tr>`).join('') || '<tr><td colspan="3">Rien ce mois-ci</td></tr>'}
+    </tbody><tfoot><tr><th colspan="2">Total</th><th class="cn-mt">${montant(o.total, deviseReleve(o))}</th></tr></tfoot></table></section>
     ${etat ? `<p class="cn-txt">${etat}</p>` : ''}
     <footer class="cn-pied">Relevé établi par ${esc(e.nom || "l'écurie")} avec EquiValdi : il récapitule la pension et les frais avancés du mois, il ne tient pas lieu de facture.</footer>
   </article>`;

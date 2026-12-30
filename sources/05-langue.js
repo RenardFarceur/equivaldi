@@ -13,6 +13,7 @@ const PREFS = typeof navigator === 'undefined' ? [] : Array.from(navigator.langu
 const LANGUE = choisirLangue(PREFS, lsTexte('equivaldi:langue:v1'));
 // format des dates et des nombres : la variante du téléphone (en-US, de-CH…) quand elle va avec la langue
 const LOCALE = PREFS.find(p => p.length > 2 && p.slice(0, 2).toLowerCase() === LANGUE) || { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', it: 'it-IT', nl: 'nl-NL' }[LANGUE];
+const VIRGULE = new Intl.NumberFormat(LOCALE).format(1.5).replace(/\d/g, '') || ',';   // « , » ou « . »
 const TEXTES = LANGUE !== 'fr' && typeof window !== 'undefined' && window.EQ_TEXTES || {};
 const traduction = s => Object.prototype.hasOwnProperty.call(TEXTES, s) ? TEXTES[s] : null;
 /* Texte de l'appli, avec ses valeurs : $t('Pré {0}', nom) */
@@ -24,6 +25,8 @@ const $pl = (n, s, p) => {
   const [un, des] = t.split('|');
   return Math.abs(n) === 1 ? un : (des ?? un);
 };
+/* Un mot français à laisser tel quel (valeur de la base) : ignoré par le compilateur */
+const $brut = s => s;
 /* Valeur rangée en français dans la base (race, robe, aliment…) : traduite à l'affichage seulement */
 const tv = s => traduction(s) ?? s;
 
@@ -51,8 +54,23 @@ function montant(v, devise) {
   const f = FMT_DEVISE[k] ||= new Intl.NumberFormat(LOCALE, Object.assign({ style: 'currency', currency: devise }, rond ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}));
   return f.format(n);
 }
+const signeDevise = d => (new Intl.NumberFormat(LOCALE, { style: 'currency', currency: d }).formatToParts(0).find(p => p.type === 'currency') || { value: d }).value;
 /* « 12 € », ou « ≈ 10,40 £ » quand le montant est noté dans une autre devise que la mienne */
 function prixPourMoi(v, de = 'EUR') {
   const moi = maDevise(), c = convertir(v, de, moi);
   return de === moi || c == null ? montant(v, de) : '≈ ' + montant(c, moi);
+}
+
+/* La page arrive en français (en-tête, présentation sous la connexion) : ses textes sont traduits une fois, avant l'appli */
+function traduirePage(racine) {
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const n = w.currentNode, s = n.nodeValue.trim(), t = s && n.parentNode.nodeName !== 'SCRIPT' && n.parentNode.nodeName !== 'STYLE' ? traduction(s) : null;
+    if (t) n.nodeValue = n.nodeValue.replace(s, () => t);
+  }
+  racine.querySelectorAll('[aria-label]').forEach(e => { const t = traduction(e.getAttribute('aria-label')); if (t) e.setAttribute('aria-label', t); });
+}
+if (typeof document !== 'undefined' && LANGUE !== 'fr') {
+  document.documentElement.lang = LANGUE;
+  traduirePage(document.body);
 }

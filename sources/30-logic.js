@@ -172,7 +172,7 @@ function stock() {
   });
   return { by, kg };
 }
-const estFoin = l => /foin/i.test(l.aliment || '');
+const estFoin = l => /foin|\bhay|\bheu|heno|fieno|hooi/i.test(l.aliment || '');
 function kgLigne(l) {
   const q = Number(l.qte);
   if (!Number.isFinite(q)) return null;
@@ -461,12 +461,12 @@ function depenses(from = null) {
   const out = [], ok = d => validISO(d) && (!from || d >= from);
   const add = (coll, o, cat, v, label, d) => { if (v > 0 && ok(d)) out.push({ coll, id: o.id, cat, d, v, qui: o.payePar || null, hid: o.horseId || null, label }); };
   list('soins').forEach(s => { if (s.statut !== 'prevu') add('soins', s, 'soins', Number(s.cout) || 0, soinLabel(s), s.date); });
-  list('seances').forEach(s => { if (s.statut !== 'prevu') add('seances', s, 'cours', Number(s.cout) || 0, [s.type || 'Séance', s.coach ? 'avec ' + s.coach : ''].filter(Boolean).join(' '), s.date); });
+  list('seances').forEach(s => { if (s.statut !== 'prevu') add('seances', s, 'cours', Number(s.cout) || 0, [tv(s.type) || 'Séance', s.coach ? 'avec ' + s.coach : ''].filter(Boolean).join(' '), s.date); });
   // un engagement compte une fois payé : statut « Engagé » ou résultat saisi
   list('concours').forEach(c => { if (c.statut === 'engage' || hasResult(c)) add('concours', c, 'concours', Number(c.frais) || 0, c.lieu || 'Concours', c.date); });
   list('foin').forEach(m => { if (m.sens === 'in') add('foin', m, 'foin', (Number(m.nb) || 0) * (Number(m.prix) || 0), `${m.nb} ${balleNom(m.balle, m.nb)}`, m.date); });
   // autres stocks (72-stocks.js) : les livraisons avec un prix
-  list('stocks').forEach(m => { const a = m.kind === 'mvt' && m.sens === 'in' && !m.inventaire && get('stocks', m.article); if (a) add('stocks', m, 'stocks', (Number(m.qte) || 0) * (Number(m.prix) || 0), `${a.nom} · ${qteTxt(a, Number(m.qte) || 0)}`, m.date); });
+  list('stocks').forEach(m => { const a = m.kind === 'mvt' && m.sens === 'in' && !m.inventaire && get('stocks', m.article); if (a) add('stocks', m, 'stocks', (Number(m.qte) || 0) * (Number(m.prix) || 0), `${tv(a.nom)} · ${qteTxt(a, Number(m.qte) || 0)}`, m.date); });
   return out.sort((a, b) => b.d.localeCompare(a.d));
 }
 function periode(p) {
