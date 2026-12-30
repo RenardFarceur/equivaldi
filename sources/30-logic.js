@@ -521,11 +521,11 @@ function filEquipe(fromT = 0, limit = 30, k = null) {
     if (x) push(c.t, c, icon, x[0], x[1], act ? `data-act="${act}" data-id="${o.id}"` : (x[2] || ''));
   });
   crees('soins', 'syringe', s => [s.statut === 'prevu' ? 'Rendez-vous pris' : 'Soin noté', `${soinLabel(s)} · ${hNom(s.horseId)}`], 'edit-soin');
-  crees('seances', 'timer', s => [s.statut === 'prevu' ? 'Séance prévue' : 'Séance notée', `${s.type || 'Séance'} · ${hNom(s.horseId)}`], 'edit-seance');
+  crees('seances', 'timer', s => [s.statut === 'prevu' ? 'Séance prévue' : 'Séance notée', `${tv(s.type) || 'Séance'} · ${hNom(s.horseId)}`], 'edit-seance');
   crees('concours', 'rosette', c => ['Concours ajouté', `${c.lieu || 'Lieu à préciser'} · ${hNom(c.horseId)}`], 'edit-concours');
   crees('foin', 'bale', m => m.sens === 'in' ? ['Foin rentré', `${m.nb} ${balleNom(m.balle, m.nb)}`] : [m.nb > 1 ? 'Balles entamées' : 'Balle entamée', `${m.nb} ${balleNom(m.balle, m.nb)}`], 'edit-foin');
   crees('places', 'move', p => ['Mise au pré', `${hNom(p.horseId)} → ${nomPre(p.preId)}`], null);
-  crees('entretiens', 'tool', e => ['Entretien noté', `${e.type || 'Travail'} · ${nomPre(e.preId)}`], 'edit-entretien');
+  crees('entretiens', 'tool', e => ['Entretien noté', `${tv(e.type) || 'Travail'} · ${nomPre(e.preId)}`], 'edit-entretien');
   crees('chevaux', 'horse', h => ['Fiche ajoutée', h.nom, `data-act="open-cheval" data-id="${h.id}"`], null);
   crees('pres', 'fence', p => ['Pré ajouté', p.nom, `data-act="open-pre" data-id="${p.id}"`], null);
   crees('taches', 'tasks', tk => ['Tâche créée', tk.titre], 'edit-tache');

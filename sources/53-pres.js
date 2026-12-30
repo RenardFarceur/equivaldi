@@ -134,7 +134,7 @@ function formMove(pre = {}) {
   const destOpts = ps.filter(p => p.id !== pre.from).map(p => {
     const s = preStatus(p);
     const sub = s.sansRotation ? `${enBas(typeEspace(p).label)} · ${s.occupe ? 'occupée' : $t('libre')}`
-      : s.occupe ? `occupé · ${nJ(s.days)}` : s.jamais ? 'libre' : `repos ${nJ(s.repos)}${s.pret ? ' · prêt' : ''}`;
+      : s.occupe ? `occupé · ${nJ(s.days)}` : s.jamais ? $t('libre') : `repos ${nJ(s.repos)}${s.pret ? ' · prêt' : ''}`;
     return { v: p.id, html: `<span class="two"><span>${esc(p.nom)}</span><small>${esc(sub)}</small></span>` };
   });
   destOpts.push({ v: '__box', html: `${ic('barn', 'sm')}<span>Box / écurie</span>` });

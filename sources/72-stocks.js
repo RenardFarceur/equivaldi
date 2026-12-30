@@ -147,13 +147,13 @@ function formArticle(id, pre = null) {
   const x = ex ? clone(ex) : Object.assign({ kind: 'article', nom: '', cat: 'aliment', unite: 'sac', contenance: null, cu: 'kg', aliment: '', seuil: null }, pre || {});
   const rat = alimentsDesRations();
   if (!ex && pre && pre.cat === 'aliment') { const m = rat.find(r => memeAliment(r, pre.nom)); x.aliment = m || ''; }
-  const ratOpts = [{ v: '', l: 'Aucune' }, ...rat.map(r => ({ v: r, l: r }))];
-  if (x.aliment && !rat.some(r => memeAliment(r, x.aliment))) ratOpts.push({ v: x.aliment, l: x.aliment });
+  const ratOpts = [{ v: '', l: 'Aucune' }, ...rat.map(r => ({ v: r, l: tv(r) }))];
+  if (x.aliment && !rat.some(r => memeAliment(r, x.aliment))) ratOpts.push({ v: x.aliment, l: tv(x.aliment) });
   const body = `
     ${fld('Nom', inp('f_anom', x.nom, `list="dl-alim" maxlength="40" placeholder="Granulés, copeaux, CMV…" autocomplete="off"`))}
     ${grp('Catégorie', chips('acat', STOCK_CATS.map(c => ({ v: c.id, l: c.l })), [x.cat]))}
     ${grp('Conditionnement', chips('aun', CONDITIONNEMENTS.map(u => ({ v: u, l: mot(u, 1) })), [x.unite]))}
-    <div class="grid2">${fld('Contenance', inp('f_acont', x.contenance != null ? decTxt(x.contenance) : '', numAttr + ' placeholder="ex. 25"'))}${grp('En', chips('acu', [{ v: 'kg', l: 'kg' }, { v: 'L', l: 'litres' }], x.cu ? [x.cu] : [], { optional: true }))}</div>
+    <div class="grid2">${fld('Contenance', inp('f_acont', x.contenance != null ? decTxt(x.contenance) : '', numAttr + ' placeholder="ex. 25"'))}${grp('En', chips('acu', [{ v: 'kg', l: 'kg' }, { v: 'L', l: $t('litres') }], x.cu ? [x.cu] : [], { optional: true }))}</div>
     <div id="w_arat"${x.cat === 'aliment' ? '' : ' hidden'}>${grp('Aliment des rations', chips('arat', ratOpts, [x.aliment || '']), rat.length ? 'Les rations qui le contiennent (en kg, g ou litres) donnent le rythme du stock.' : "Aucune ration n'a encore d'aliment autre que le foin : note-les dans la fiche des chevaux, onglet Ration.")}</div>
     ${fld("Prévenir quand il en reste", inp('f_aseuil', x.seuil != null ? x.seuil : '', 'inputmode="numeric" autocomplete="off" placeholder="ex. 2"'), "Facultatif. L'accueil prévient aussi quand le stock ne tient plus deux semaines.")}
     ${ex ? '' : fld("Combien en as-tu aujourd'hui ?", inp('f_ainit', '', numAttr + ' placeholder="0"'), 'Le stock de départ, compté maintenant.')}

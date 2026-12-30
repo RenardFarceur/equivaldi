@@ -1,16 +1,7 @@
 /* ---------- Langue et devise du téléphone ----------
-   Langue : celle du téléphone si elle est traduite, sinon l'anglais. Le dictionnaire (langues/xx.js) remplit
-   window.EQ_TEXTES avant l'appli ; un texte sans traduction reste en français.
+   La langue est choisie par pwa/langue.js, qui charge le dictionnaire (langues/xx.js, window.EQ_TEXTES) avant
+   l'appli ; un texte sans traduction reste en français.
    Devise : celle choisie dans Réglages, sinon celle de la région du téléphone. */
-const LANGUES = { fr: 'Français', en: 'English', de: 'Deutsch', es: 'Español', it: 'Italiano', nl: 'Nederlands' };
-const lsTexte = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-function choisirLangue(prefs, choix = '') {
-  if (LANGUES[choix]) return choix;
-  for (const p of prefs) { const l = String(p).slice(0, 2).toLowerCase(); if (LANGUES[l]) return l; }
-  return prefs.length ? 'en' : 'fr';
-}
-const PREFS = typeof navigator === 'undefined' ? [] : Array.from(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]).filter(Boolean);
-const LANGUE = choisirLangue(PREFS, lsTexte('equivaldi:langue:v1'));
 // format des dates et des nombres : la variante du téléphone (en-US, de-CH…) quand elle va avec la langue
 const LOCALE = PREFS.find(p => p.length > 2 && p.slice(0, 2).toLowerCase() === LANGUE) || { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', it: 'it-IT', nl: 'nl-NL' }[LANGUE];
 const VIRGULE = new Intl.NumberFormat(LOCALE).format(1.5).replace(/\d/g, '') || ',';   // « , » ou « . »

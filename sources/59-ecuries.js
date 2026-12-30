@@ -42,7 +42,7 @@ function majEcurieBtn() {
   if (!voir) return false;
   const t = (fantome ? 'Admin · ' : demo ? 'Exemple · ' : '') + nomCourtEcurie(e.nom);
   if (b.textContent !== t) b.innerHTML = `<span>${esc(t)}</span>`;   // le texte se coupe dans le span : la zone d'appui du bouton peut dépasser
-  b.setAttribute('aria-label', `${fantome ? 'Mode administrateur, écurie' : demo ? "Écurie d'exemple" : 'Écurie ouverte'} : ${e.nom}. Ouvrir « Mon écurie »`);
+  b.setAttribute('aria-label', $t('{0} : {1}. Ouvrir « Mon écurie »', fantome ? 'Mode administrateur, écurie' : demo ? "Écurie d'exemple" : 'Écurie ouverte', e.nom));
   return true;
 }
 ACT['mon-ecurie'] = () => {

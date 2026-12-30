@@ -75,7 +75,7 @@ const ordTxt = n => LANGUE === 'fr' ? (n === 1 ? $brut('1er') : `${n}e`) : LANGU
 const ordinal = n => LANGUE === 'fr' ? (n === 1 ? '1<sup>er</sup>' : `${n}<sup>e</sup>`) : ordTxt(n);
 const initials = s => (s || '?').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
 const enBas = s => LANGUE === 'de' ? String(s) : String(s).toLowerCase();   // en allemand, les noms gardent leur majuscule
-const plWords = s => String(s).toLowerCase().split(' ').map(w => /[sxz]$/.test(w) ? w : w + 's').join(' ');
+const plWords = s => String(s).toLowerCase().split(' ').map(w => /[sxz]$/.test(w) ? w : w + (/eau$/.test(w) ? 'x' : 's')).join(' ');
 const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
 function ageTxt(iso) {
   if (!validISO(iso)) return '';

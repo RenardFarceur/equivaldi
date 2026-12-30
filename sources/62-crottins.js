@@ -225,7 +225,7 @@ function majCrottins() {
   if (b.hidden) return;
   const v = soldeDe(k);
   b.classList.toggle('peut', boutique().some(it => v >= it.prix));
-  b.setAttribute('aria-label', `${num(v, 0)} ${pl(v, 'crottin')} : ouvrir la boutique`);
+  b.setAttribute('aria-label', $t('{0} {1} : ouvrir la boutique', num(v, 0), pl(v, 'crottin')));
   if (Date.now() >= crotTenu) compteVers(v);
 }
 
@@ -492,7 +492,7 @@ ACT['crot-regles'] = () => {
     ${rub('concours') ? ligne('rosette', 'Concours fait', 'Pour le cavalier', `+${CROT.concours}`) + ligne('rosette', 'Podium', `3e +${CROT.podium[3]} · 2e +${CROT.podium[2]}`, `+${CROT.podium[1]}`) : ''}
     ${rub('seances') ? ligne('timer', 'Séance de travail', 'Une par cheval et par jour', `+${CROT.seance}`) : ''}
     ${rub('pres') ? ligne('tool', 'Entretien de pré', 'Hersage, clôtures, fauche…', `+${CROT.entretien}`) : ''}
-    ${rub('foin') ? ligne('bale', 'Foin rentré', 'Livraison ou récolte', `+${CROT.livraison[0]} à ${CROT.livraison[2]}`) + ligne('bale', 'Balle entamée', `${CROT.ballesJour} par jour au plus`, `+${CROT.balle}`) : ''}
+    ${rub('foin') ? ligne('bale', 'Foin rentré', 'Livraison ou récolte', `+${CROT.livraison[0]}${LANGUE === 'fr' ? $brut(' à ') : '-'}${CROT.livraison[2]}`) + ligne('bale', 'Balle entamée', `${CROT.ballesJour} par jour au plus`, `+${CROT.balle}`) : ''}
     ${rub('pres') ? ligne('move', 'Chevaux déplacés', 'Un par cheval et par jour', `+${CROT.deplacement}`) : ''}
   </div>
   <p class="note">Annuler une action retire ses crottins. Ce qui est noté trop tard ne rapporte rien : une semaine au plus après coup, deux jours pour les déplacements et les balles entamées. Le compteur part du ${dFull(crotDebut())}.</p>`);
