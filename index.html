@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hhFZMFwa/QVLlFIVzoqAUKEepMetW2Cw8XbCt3ZMvgs=' 'sha256-KD2mjKXrvIam7fxsdzg8Tre531HFZCt7CvE0f+DWGyA=' 'sha256-JSZ0PeAQwrSdptN3ww/0eSQXXN5Swi1nYY8+LejeLl4=' 'sha256-/kvgh9tgqK1WFcs26Wh4/UtgR6cS7tzRYS6uV7ZZkk0=' 'self' https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://europe-west1-equivaldi.cloudfunctions.net https://data.geopf.fr; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-myJApfG8Idp9ntAobSmOqNM4+Z09hEhaoPGwFrudS3g=' 'sha256-lx6qNzszt+mVWZ32dByrjy7k81WIge+6n1O8eleBJmc=' 'sha256-9lxLOYjQ1jhgj1NxfWzbAzf43Cic3Re6R80c8taFkaI=' 'sha256-/kvgh9tgqK1WFcs26Wh4/UtgR6cS7tzRYS6uV7ZZkk0=' 'self' https://www.gstatic.com/firebasejs/; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://europe-west1-equivaldi.cloudfunctions.net https://data.geopf.fr; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>EquiValdi · Carnet d'écurie : chevaux, soins, prés et foin</title>
 <meta name="description" content="Le carnet d&#x27;écurie sur téléphone : vaccins et rappels, rations, rotation des prés, stock de foin, concours et tâches de l&#x27;équipe. Gratuit jusqu&#x27;à 2 chevaux.">
@@ -1161,7 +1161,7 @@ img{max-width:100%}
 // l'appli ne s'affiche jamais dans la page d'un autre site (protection contre les clics détournés)
 if (window.top !== window.self) { document.documentElement.style.display = 'none'; throw new Error('EquiValdi ne s\'ouvre pas dans une autre page.'); }
 window.EQ_MODE = true;
-window.EQ_VERSION = '20261230101225';
+window.EQ_VERSION = '20261230101841';
 window.claude = (() => {
   const waits = {};
   const SERVED = ['db', 'user', 'downloads'];
@@ -1248,7 +1248,7 @@ function choisirLangue(prefs, choix = '') {
 // les robots de recherche se disent anglophones : ils lisent la page dans sa langue de référence, le français
 const PREFS = /bot\b|crawl|spider/i.test(navigator.userAgent) ? ['fr-FR'] : Array.from(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]).filter(Boolean);
 const LANGUE = choisirLangue(PREFS, lsTexte('equivaldi:langue:v1'));
-if (LANGUE !== 'fr') document.write('<script src="./langues/' + LANGUE + '.js?v=20261230101225"><\/script>');
+if (LANGUE !== 'fr') document.write('<script src="./langues/' + LANGUE + '.js?v=20261230101841"><\/script>');
 // le service worker (rappels, mode hors ligne) ne voit pas localStorage : la langue lui est laissée ici
 if (window.caches) caches.open('equivaldi-langue').then(c => c.put('./langue', new Response(LANGUE))).catch(() => { /* navigation privée */ });
 </script>
@@ -1270,6 +1270,8 @@ const $pl = (n, s, p) => {
   const [un, des] = t.split('|');
   return Math.abs(n) === 1 ? un : (des ?? un);
 };
+/* L'espace avant « : », « ? » ou « ! » : seulement en français */
+const ESPACE = LANGUE === 'fr' ? ' ' : '';
 /* Un mot français à laisser tel quel (valeur de la base) : ignoré par le compilateur */
 const $brut = s => s;
 /* Valeur rangée en français dans la base (race, robe, aliment…) : traduite à l'affichage seulement */
@@ -1303,7 +1305,7 @@ const signeDevise = d => (new Intl.NumberFormat(LOCALE, { style: 'currency', cur
 /* « 12 € », ou « ≈ 10,40 £ » quand le montant est noté dans une autre devise que la mienne */
 function prixPourMoi(v, de = 'EUR') {
   const moi = maDevise(), c = convertir(v, de, moi);
-  return de === moi || c == null ? montant(v, de) : '≈ ' + montant(c, moi);
+  return de === moi || c == null ? montant(v, de) : '≈ ' + montant(Math.abs(c) >= 100 ? Math.round(c) : c, moi);
 }
 
 /* La page arrive en français (en-tête, présentation sous la connexion) : ses textes sont traduits une fois, avant l'appli */
@@ -4183,7 +4185,7 @@ function formFoin(id, pre = {}) {
       const prix = sens === 'in' ? parseNum(val('f_prix')) : null;
       if (sens === 'in' && val('f_prix') && (prix == null || prix < 0)) return $t("Le prix doit être un nombre.");
       const saved = put('foin', Object.assign(m, { sens, balle, nb, date, poids, prix, payePar: sens === 'in' ? lirePaye(prix) : null, origine: sens === 'in' ? val('f_orig') : '', notes: val('f_notes') }));
-      toast(ex ? $t("Mouvement enregistré") : `${sens === 'in' ? $t("Entrée") : $t("Sortie")} : ${nb} ${balleNom(balle, nb)}`, ex ? {} : { undo: () => del('foin', saved.id) });
+      toast(ex ? $t("Mouvement enregistré") : `${sens === 'in' ? $t("Entrée") : $t("Sortie")}${ESPACE}: ${nb} ${balleNom(balle, nb)}`, ex ? {} : { undo: () => del('foin', saved.id) });
     },
     onDelete: ex ? () => { del('foin', id); toast($t("Mouvement supprimé")); } : null
   });
@@ -5039,7 +5041,7 @@ ACT['ecu-ouvrir'] = d => {
   if (!n) { go(); return; }
   // les envois en attente restent rangés avec leur écurie : ils partiront quand on la rouvrira
   const nom = esc(cur && cur.nom ? cur.nom : $t("Cette écurie"));
-  openSheet($t("Ouvrir {0}", x.nom), `<p class="note" style="color:var(--ink)"><b>${nom}</b> ${$t(": {0} {1} {2} encore le réseau. {3} vers cette écurie quand tu la rouvriras, jamais ailleurs.", n, $pl(n, "modification", "modifications"), n > 1 ? $t("attendent") : $t("attend"), n > 1 ? $t("Elles partiront") : $t("Elle partira"))}</p>`, {
+  openSheet($t("Ouvrir {0}", x.nom), `<p class="note" style="color:var(--ink)"><b>${nom}</b>${ESPACE}${$t(": {0} {1} {2} encore le réseau. {3} vers cette écurie quand tu la rouvriras, jamais ailleurs.", n, $pl(n, "modification", "modifications"), n > 1 ? $t("attendent") : $t("attend"), n > 1 ? $t("Elles partiront") : $t("Elle partira"))}</p>`, {
     submit: $t("Ouvrir {0}", x.nom), local: true, onSubmit: () => { go(); return false; }
   });
 };
@@ -5327,7 +5329,7 @@ function rowDep(e, sansPayeur = false) {
 function rowFil(it, dansFiche = false) {
   const inner = dansFiche
     ? `${lead(it.icon)}<div class="row-main"><div class="row-t">${esc(it.objet)}</div><div class="row-s">${esc(it.quoi)} · ${esc(quandTxt(it.t))}</div></div>`
-    : `${pav(it.r)}<div class="row-main"><div class="row-t">${esc(nomDe(it.r) || $t("Quelqu'un"))}</div><div class="row-s">${esc(it.quoi)} : ${esc(it.objet)} · ${esc(quandTxt(it.t))}</div></div>`;
+    : `${pav(it.r)}<div class="row-main"><div class="row-t">${esc(nomDe(it.r) || $t("Quelqu'un"))}</div><div class="row-s">${esc(it.quoi)}${ESPACE}: ${esc(it.objet)} · ${esc(quandTxt(it.t))}</div></div>`;
   return it.act ? `<button type="button" class="row" ${it.act}>${inner}</button>` : `<div class="row">${inner}</div>`;
 }
 
@@ -5612,7 +5614,7 @@ function aboResume(st) {
   };
   if (st.code === 'gratuit') return ecurieFigee()
     ? { titre: $t("Version gratuite · lecture seule"), detail: $t("Plus de {0} chevaux : abonne l'écurie, ou garde {1} chevaux. Tout reste consultable et exportable.", ABO.chevaux, ABO.chevaux), ic: 'lock', ton: 'danger' }
-    : { titre: $t("Version gratuite"), detail: `${ABO.chevaux} chevaux au plus, avec un bandeau. « Sans pub » ${prixDouble(ABO.offres.sanspub.mois)} par mois ; « À la maison » ${prixDouble(ABO.offres.maison.mois)} : chevaux sans limite, carte des prés, crottins.`, ic: 'info', ton: '' };
+    : { titre: $t("Version gratuite"), detail: `${ABO.chevaux} chevaux au plus, avec un bandeau. « Sans pub » ${prixDouble(ABO.offres.sanspub.mois)} par mois ; « À la maison » ${prixDouble(ABO.offres.maison.mois)}${ESPACE}: chevaux sans limite, carte des prés, crottins.`, ic: 'info', ton: '' };
   return null;
 }
 const RAISONS = {
@@ -5713,9 +5715,9 @@ ACT.abonner = d => {
   openSheet(st.code === 'abonnee' ? $t("Prolonger ou changer de formule") : $t("Les formules"), `${intro}
     <div class="abo-plans">${chips('offre', [offre('maison', M, $t("Tes chevaux, ton équipe")), offre('pro', P, $t("Pension, cours, cavaliers")), offre('sanspub', SP, $t("La version gratuite, sans le bandeau"))], defaut)}</div>
     <ul class="abo-plus">
-      <li>${ic('check', 'sm')}<span><b>${$t("Gratuit")}</b> ${$t(": tout le carnet pour {0} chevaux, avec un bandeau", ABO.chevaux)}</span></li>
-      <li>${ic('check', 'sm')}<span><b>${M.nom}</b> ${$t(": chevaux sans limite, carte des prés en 3D, points crottins")}</span></li>
-      <li class="abo-pro">${ic('check', 'sm')}<span><b>${$t("Pro")}</b> ${$t(": en plus, propriétaires en pension et relevés, cours et inscriptions, cavaliers de club")}</span></li></ul>
+      <li>${ic('check', 'sm')}<span><b>${$t("Gratuit")}</b>${ESPACE}${$t(": tout le carnet pour {0} chevaux, avec un bandeau", ABO.chevaux)}</span></li>
+      <li>${ic('check', 'sm')}<span><b>${M.nom}</b>${ESPACE}${$t(": chevaux sans limite, carte des prés en 3D, points crottins")}</span></li>
+      <li class="abo-pro">${ic('check', 'sm')}<span><b>${$t("Pro")}</b>${ESPACE}${$t(": en plus, propriétaires en pension et relevés, cours et inscriptions, cavaliers de club")}</span></li></ul>
     ${grp($t("Paiement"), chips('formule', [{ v: 'mois', l: $t("Chaque mois") }, { v: 'an', l: $t("À l'année") }], 'an'))}
     <p class="note" id="abo-an">${esc(texteAnnee(defaut))}</p>
     ${prixConverti() ? `<p class="note"><b>${$t("Le paiement se fait en euros.")}</b> ${noteTaux()}</p>` : ''}
@@ -7648,7 +7650,7 @@ function edPanneau(et) {
   }
   if (et === 'echelle') {
     const E = t.ech || {}, ok = E.a && E.b;
-    return `<p class="ed-aide"><b>${$t("Pose l'échelle.")}</b> ${ok ? $t("Ajuste les deux bouts si besoin, puis indique la longueur.") : $t("Touche les deux bouts de la barre d'échelle{0} (ou d'une longueur que tu connais). Écarte deux doigts pour zoomer.", E.a ? ` ${$t(": encore un")}` : '')}</p>
+    return `<p class="ed-aide"><b>${$t("Pose l'échelle.")}</b> ${ok ? $t("Ajuste les deux bouts si besoin, puis indique la longueur.") : $t("Touche les deux bouts de la barre d'échelle{0} (ou d'une longueur que tu connais). Écarte deux doigts pour zoomer.", E.a ? `${ESPACE}${$t(": encore un")}` : '')}</p>
       ${ok ? `<div class="ed-ligne"><label for="edM">${$t("Cette longueur mesure")}</label><input id="edM" value="${esc(String(E.m || 50).replace('.', ','))}" inputmode="decimal" autocomplete="off"><span>m</span></div>` : ''}
       <div class="btnrow"><button type="button" class="btn primary" data-act="ed-echelle-ok"${ok ? '' : ' disabled'}>${$t("Valider l'échelle")}</button>
       ${t.els.length ? '' : edFichierBtn($t("Changer de plan"), 'btn small')}
@@ -8866,7 +8868,7 @@ ACT['rel-ajout'] = d => {
   });
 };
 const texteReleve = (P, m, R) => [$t("Relevé de {0} · {1}", moisTxt(m), (ecurieOuverte() || {}).nom || $t("écurie")), $t("Pour {0}", P.nom), '',
-  ...R.lignes.filter(l => !l.exclu).map(l => `${l.type === 'pension' ? '' : dShort(l.date) + ' · '}${l.libelle} : ${montantExact(l.montant)}`), '', $t("Total : {0}", montantExact(R.total))].join('\n');
+  ...R.lignes.filter(l => !l.exclu).map(l => `${l.type === 'pension' ? '' : dShort(l.date) + ' · '}${l.libelle}${ESPACE}: ${montantExact(l.montant)}`), '', $t("Total : {0}", montantExact(R.total))].join('\n');
 function trouveP(d) { return proprietairesPension().find(x => x.cle === d.cle); }
 ACT['rel-copier'] = async d => {
   const P = trouveP(d);
@@ -9068,7 +9070,7 @@ function formPesee(hid, id) {
     ${fld($t("Date"), inp('f_pd', x.d, `type="date" max="${todayISO()}"`))}
     <div class="grid2">${fld($t("Poids (kg)"), inp('f_pkg', x.poids && !x.estime ? x.poids : '', numAttr + ` placeholder="${$t("ex. 520")}"`))}${fld($t("Tour de poitrine (cm)"), inp('f_ptour', x.tour || '', numAttr + ` placeholder="${$t("ex. 190")}"`), $t("Mesuré au ruban, juste derrière le garrot."))}</div>
     <p class="note" id="w_est"></p>
-    ${grp($t("État corporel"), chips('nec', NEC.map(e => ({ v: String(e.v), l: String(e.v), aria: `${e.v} : ${e.l}` })), x.nec != null ? [String(x.nec)] : [], { optional: true }), $t("De 0 (très maigre) à 5 (très gras), 3 étant le bon état. On regarde l'encolure, le dos, les côtes et la croupe."))}
+    ${grp($t("État corporel"), chips('nec', NEC.map(e => ({ v: String(e.v), l: String(e.v), aria: `${e.v}${ESPACE}: ${e.l}` })), x.nec != null ? [String(x.nec)] : [], { optional: true }), $t("De 0 (très maigre) à 5 (très gras), 3 étant le bon état. On regarde l'encolure, le dos, les côtes et la croupe."))}
     ${fld($t("Note"), inp('f_pnote', x.note, `maxlength="120" placeholder="${$t("Après le changement de ration, en sortie de pré…")}"`))}`;
   openSheet(ex ? $t("Pesée · {0}", h.nom) : $t("Nouvelle pesée · {0}", h.nom), body, {
     onMount: f => {
@@ -9471,7 +9473,7 @@ function formMvt(id, pre = {}) {
       const rawP = sens === 'in' ? val('f_mprix') : '', prix = parseNum(rawP);
       if (rawP && !(prix >= 0)) return $t("Le prix doit être un nombre, par exemple 18,50.");
       const saved = put('stocks', Object.assign(m, { article: aid, sens, qte: q, date, prix: rawP ? prix : null, payePar: rawP ? lirePaye(prix * q) : null, origine: sens === 'in' ? val('f_morig') : '', notes: val('f_mnote') }));
-      toast(ex ? $t("Mouvement enregistré") : `${tv(a.nom)} : ${sens === 'in' ? '+' : '−'}${qteTxt(a, q)}`, ex ? {} : { undo: () => del('stocks', saved.id) });
+      toast(ex ? $t("Mouvement enregistré") : `${tv(a.nom)}${ESPACE}: ${sens === 'in' ? '+' : '−'}${qteTxt(a, q)}`, ex ? {} : { undo: () => del('stocks', saved.id) });
     },
     onDelete: ex ? () => { const prev = clone(ex); del('stocks', ex.id); toast($t("Mouvement supprimé"), { undo: () => put('stocks', prev) }); } : null
   });
@@ -10083,7 +10085,7 @@ const nomProprio = h => h.proprietaire || nomDe({ uid: h.propUid, nom: '' }) || 
 function filRow(h) {
   if (!filPossible(h)) return '';
   const l = filDe(h.id), dern = l[l.length - 1], n = nonLusFil(h.id);
-  const s = dern ? `${dern.de && dern.de.uid === moiUid() ? $t("Toi") : (dern.de && dern.de.nom) || ''} : ${dern.texte.length > 60 ? dern.texte.slice(0, 57) + '…' : dern.texte}` : estProprio() ? $t("Une question, une info pour l'écurie ?") : $t("Écrire à {0} au sujet de {1}", nomProprio(h), h.nom);
+  const s = dern ? `${dern.de && dern.de.uid === moiUid() ? $t("Toi") : (dern.de && dern.de.nom) || ''}${ESPACE}: ${dern.texte.length > 60 ? dern.texte.slice(0, 57) + '…' : dern.texte}` : estProprio() ? $t("Une question, une info pour l'écurie ?") : $t("Écrire à {0} au sujet de {1}", nomProprio(h), h.nom);
   return `<div class="list"><button type="button" class="row" data-act="open-fil" data-hid="${h.id}">${lead('chat')}<div class="row-main"><div class="row-t">${estProprio() ? $t("Messages avec l'écurie") : $t("Messages avec {0}", esc(nomProprio(h)))}</div><div class="row-s">${esc(s)}</div></div>${n ? `<span class="count">${n}</span>` : `<span class="row-end">${ic('next', 'sm')}</span>`}</button></div>`;
 }
 /* Accueil de l'équipe : les messages de propriétaires pas encore lus */
@@ -10280,7 +10282,7 @@ function formCouv(hid, coche) {
       const hist = (Array.isArray(cur.couvHist) ? cur.couvHist : []).slice();
       if (av && av.depuis < d) hist.unshift({ txt: couvTxt(av), total: av.total, du: av.depuis, au: d });
       put('chevaux', Object.assign({}, cur, { couv: { mids, depuis: d }, couvHist: hist.slice(0, COUV_HIST) }));
-      toast(mids.length ? `${h.nom} : ${couvTxt(couvDe(cheval(hid)))}` : $t("{0} : sans couverture", h.nom), { undo: () => put('chevaux', prev) });
+      toast(mids.length ? `${h.nom}${ESPACE}: ${couvTxt(couvDe(cheval(hid)))}` : $t("{0} : sans couverture", h.nom), { undo: () => put('chevaux', prev) });
     }
   });
 }
@@ -10382,7 +10384,7 @@ function notifierNouveautes() {
   if (sync.mode === 'loading') return;
   const cur = new Map();
   inscNonVues().forEach(({ i, a }) => cur.set('i:' + i.id + ':' + i.statut, { t: i.statut === 'annule' ? $t("{0} s'est désinscrit·e", i.nom) : $t("{0} s'est inscrit·e", i.nom), s: `${actTitre(a)} · ${dShort(a.date)}` }));
-  actNouvelles().forEach(a => cur.set('a:' + a.id, { t: `${a.kind === 'cours' ? $t("Nouveau cours") : $t("Nouveau concours")} : ${actTitre(a)}`, s: actQuand(a) }));
+  actNouvelles().forEach(a => cur.set('a:' + a.id, { t: `${a.kind === 'cours' ? $t("Nouveau cours") : $t("Nouveau concours")}${ESPACE}: ${actTitre(a)}`, s: actQuand(a) }));
   if (notifConnues && notifTelOn()) {
     const neufs = [...cur.entries()].filter(([k]) => !notifConnues.has(k)).map(([, v]) => v);
     if (neufs.length && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification(neufs.length > 1 ? $t("EquiValdi · {0} nouveautés", neufs.length) : neufs[0].t,
@@ -10845,7 +10847,7 @@ function suiviBoutons(p, st) {
     const x = suiviDe(p, k), retard = suiviRetard(p, k, st);
     const quand = x ? quandSuivi(x) : $t("à noter");
     const lab = `${SUIVI[k].l} · ${x ? $t("fait {0}", quand) : $t("pas encore noté")}${retard ? ` ${$t("· en retard")}` : ''}`;
-    return `<${actif ? 'button type="button"' : 'div'} class="suivi-b${retard ? ' retard' : ''}${x && !retard && diffDays(x.d || isoLocal(x.le), todayISO()) <= 0 ? ' ok' : ''}" ${actif ? `data-act="pre-${k}" data-id="${p.id}"` : ''} aria-label="${esc(lab)}${actif ? ` ${$t(": toucher pour noter {0}", k === 'eau' ? $t("l'eau faite") : $t("le foin mis"))}` : ''}">
+    return `<${actif ? 'button type="button"' : 'div'} class="suivi-b${retard ? ' retard' : ''}${x && !retard && diffDays(x.d || isoLocal(x.le), todayISO()) <= 0 ? ' ok' : ''}" ${actif ? `data-act="pre-${k}" data-id="${p.id}"` : ''} aria-label="${esc(lab)}${actif ? `${ESPACE}${$t(": toucher pour noter {0}", k === 'eau' ? $t("l'eau faite") : $t("le foin mis"))}` : ''}">
       <span class="suivi-ic">${ic(SUIVI[k].icon, 'sm')}</span><span class="suivi-t"><b>${SUIVI[k].l}</b><span>${esc(quand)}</span></span>${actif ? `<span class="suivi-plus" aria-hidden="true">${ic(x && !retard && diffDays(x.d || isoLocal(x.le), todayISO()) <= 0 ? 'check' : 'plus', 'sm')}</span>` : ''}</${actif ? 'button' : 'div'}>`;
   }).join('')}</div>`;
 }

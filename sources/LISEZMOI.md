@@ -10,4 +10,11 @@ Ces fichiers servent à reconstruire `index.html` à la racine du dépôt.
 
 Données dans Firestore : chaque écurie sous `structures/{id}/…` (ses chevaux, soins, prés, foin, concours, tâches, équipe, réglages, sa carte des prés dans `config/carte` et l'image de son plan dans `config/plan`) ; `utilisateurs/{uid}` liste les écuries de chacun ; `invitations/{code}` garde les invitations par lien, par code ou par e-mail ; `retours/{id}` les messages « Une idée, un souci ? » et leurs réponses. L'écurie porte aussi `vu` (dernière ouverture), et sous elle `partages/{cheval}` (ce que voit un propriétaire) et `releves/{proprio}_{mois}`. Sur le téléphone, l'écurie ouverte est notée dans `equivaldi:ecurie:v1`, et sa copie locale et sa file d'envoi portent son identifiant.
 
-Reconstruire : `python3 sources/build-pwa.py` depuis la racine du dépôt (les icônes de `icons/` restent telles quelles).
+## Langues et devises
+
+- On écrit toujours les textes **en français** dans les sources. À la construction, `langues/outils/compiler.mjs` les repère et l'appli les remplace par la langue du téléphone (`pwa/langue.js`, puis `05-langue.js`) : français, anglais, allemand, espagnol, italien, néerlandais ; toute autre langue donne l'anglais.
+- Les traductions sont dans `langues/{en,de,es,it,nl}.json` (« texte français » : « traduction », `{0}` pour une valeur, `singulier|pluriel`). La construction dit combien de textes restent sans traduction ; ils s'affichent en français. C'est voulu pour l'écran d'administration.
+- Les valeurs rangées dans la base (race, aliment…) restent en français : `tv()` les traduit à l'affichage, `canon()` les remet en français à la saisie. `$brut('…')` laisse un mot tel quel.
+- Un montant est noté dans la devise du carnet (`config/reglages`, champ `devise`, euro par défaut) et affiché dans celle de la personne, avec « ≈ » s'il est converti. Les taux sont dans `taux.json`, mis à jour chaque lundi par `.github/workflows/taux.yml`. Les abonnements sont toujours payés en euros.
+
+Reconstruire (Python 3 et Node 22) : `python3 sources/build-pwa.py` depuis la racine du dépôt (les icônes de `icons/` restent telles quelles).

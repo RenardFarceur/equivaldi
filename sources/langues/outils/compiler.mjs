@@ -40,8 +40,8 @@ function morceaux(s) {
   const texte = x => {
     // de part et d'autre : les espaces, et les valeurs collées au texte (une icône, un compteur)
     const m = /^((?:[\s\u00a0]|\u0001\d+\u0002(?=[A-Za-zÀ-ÿ]))*)([\s\S]*?)((?:(?<=[A-Za-zÀ-ÿ])\u0001\d+\u0002|[\s\u00a0])*)$/.exec(x);
-    if (m[1]) out.push({ s: m[1] });
-    if (m[2]) out.push({ s: m[2], txt: lisible(num(m[2]).cle, avecBalises) || ((/\s$/.test(m[1]) || /^\s/.test(m[3])) && LIENS.has(m[2])) });
+    if (m[1]) out.push({ s: m[1], esp: m[1] === ' ' && /^[:;!?]/.test(m[2]) });
+    if (m[2]) out.push({ s: m[2], txt: lisible(num(m[2]).cle, avecBalises) || ((/\s$/.test(m[1]) || /^\s/.test(m[3])) && LIENS.has(m[2])), lu: true });
     if (m[3]) out.push({ s: m[3] });
   };
   const balise = x => {
@@ -108,11 +108,11 @@ export function traiter(nom, code, textes) {
   }
   function assemble(s, exprs) {
     const ms = morceaux(s);
-    if (!ms.some(m => m.txt)) return null;
+    if (!ms.some(m => m.txt || (m.lu && /\u0002 : /.test(m.s)))) return null;   // « {0} : {1} » : l'espace change selon la langue
     const val = x => { const { cle, e } = num(x); note(cle); return `$t(${[js(cle), ...e.map(n => exprs[n])].join(', ')})`; };
-    if (ms.length === 1) return val(ms[0].s);
+    if (ms.length === 1 && ms[0].txt) return val(ms[0].s);
     return '`' + ms.map(m => m.txt ? '${' + val(m.s) + '}'
-      : m.s.split(/(\u0001\d+\u0002)/).map(x => x[0] === A ? '${' + exprs[+x.slice(1, -1)] + '}' : brut(x)).join('')).join('') + '`';
+      : m.esp ? '${ESPACE}' : m.s.split(/(\u0001\d+\u0002)/).map(x => x[0] === A ? '${' + exprs[+x.slice(1, -1)] + '}' : m.lu ? brut(x).replace(/^ : /, '${ESPACE}: ') : brut(x)).join('')).join('') + '`';
   }
   function visite(n, role, parent) {
     const copie = () => code.slice(n.start, n.end);

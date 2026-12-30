@@ -16,6 +16,8 @@ const $pl = (n, s, p) => {
   const [un, des] = t.split('|');
   return Math.abs(n) === 1 ? un : (des ?? un);
 };
+/* L'espace avant « : », « ? » ou « ! » : seulement en français */
+const ESPACE = LANGUE === 'fr' ? ' ' : '';
 /* Un mot français à laisser tel quel (valeur de la base) : ignoré par le compilateur */
 const $brut = s => s;
 /* Valeur rangée en français dans la base (race, robe, aliment…) : traduite à l'affichage seulement */
@@ -49,7 +51,7 @@ const signeDevise = d => (new Intl.NumberFormat(LOCALE, { style: 'currency', cur
 /* « 12 € », ou « ≈ 10,40 £ » quand le montant est noté dans une autre devise que la mienne */
 function prixPourMoi(v, de = 'EUR') {
   const moi = maDevise(), c = convertir(v, de, moi);
-  return de === moi || c == null ? montant(v, de) : '≈ ' + montant(c, moi);
+  return de === moi || c == null ? montant(v, de) : '≈ ' + montant(Math.abs(c) >= 100 ? Math.round(c) : c, moi);
 }
 
 /* La page arrive en français (en-tête, présentation sous la connexion) : ses textes sont traduits une fois, avant l'appli */
