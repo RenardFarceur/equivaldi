@@ -1,0 +1,6 @@
+{
+  "ignorer": [],
+  "donnees": ["UNITES", "ALIMENTS", "ALIM_RAPIDES", "SEXES", "RACES", "ROBES", "DISCIPLINES", "ENTRETIENS", "TYPES_SEANCE", "LIEUX", "METIERS", "ICONS"],
+  "fichiersFrancais": ["75-sondage.js", "83-mesures.js", "84-rapport.js"],
+  "appelsTechniques": ["$", "$$", "querySelector", "querySelectorAll", "getElementById", "getItem", "setItem", "removeItem", "addEventListener", "dispatchEvent", "CustomEvent", "createElement", "setAttribute", "getAttribute", "removeAttribute", "hasAttribute", "toggleAttribute", "ic", "lead", "val", "mesure", "closest", "matches", "use", "collection", "doc", "where", "orderBy", "lsGet", "lsSet", "DateTimeFormat", "NumberFormat", "localeCompare", "toLocaleString", "RegExp", "getContext"]
+}
