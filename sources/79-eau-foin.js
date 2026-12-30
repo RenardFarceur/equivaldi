@@ -10,14 +10,15 @@ const SUIVI = { eau: { l: 'Eau', fait: 'Eau faite', icon: 'drop' }, foin: { l: '
 const SUIVI_HIST = 30;
 const SUIVI_JOURS = [{ v: '', l: 'Pas de rappel' }, { v: '1', l: 'Chaque jour' }, { v: '2', l: 'Tous les 2 jours' }, { v: '3', l: 'Tous les 3 jours' }, { v: '7', l: 'Chaque semaine' }];
 const suiviDe = (p, k) => (p && p.suivi && p.suivi[k] && Number.isFinite(p.suivi[k].le) ? p.suivi[k] : null);
-const suiviJours = (p, k) => { const n = Number(p && p[k + 'Jours']); return Number.isInteger(n) && n > 0 ? n : null; };
+const suiviJours = (p, k) => { const n = Number(p && p[k + $brut('Jours')]); return Number.isInteger(n) && n > 0 ? n : null; };
 const suiviActif = (p, k) => !(k === 'eau' && p.eauAuto);
 const peutSuivre = () => !sync.readOnly && !(typeof estInvite === 'function' && estInvite());
 const isoLocal = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /* « à 8 h 12 », « hier », « il y a 3 j » */
+const heureSuivi = x => (diffDays(x.d || isoLocal(x.le), todayISO()) <= 0 ? `${$t('à')} ${hTxt(x.le)}` : '');
 function quandSuivi(x) {
   const j = diffDays(x.d || isoLocal(x.le), todayISO());
-  if (j <= 0) { const d = new Date(x.le); return `à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; }
+  if (j <= 0) return heureSuivi(x);
   return j === 1 ? 'hier' : `il y a ${j} j`;
 }
 /* En retard ? (rappel réglé, pré occupé) : jamais noté, ou plus vieux que le rappel */
@@ -111,13 +112,13 @@ function suiviSection(p) {
     if (!suiviActif(p, k)) return `<div class="row">${lead(SUIVI[k].icon)}<div class="row-main"><div class="row-t">${SUIVI[k].l}</div><div class="row-s">Abreuvoir automatique : rien à noter</div></div></div>`;
     const x = suiviDe(p, k), n = suiviJours(p, k), retard = suiviRetard(p, k, st);
     const qui = x ? nomDe(x.par) : '';
-    const s = [x ? `${x.d === todayISO() ? "Aujourd'hui" : dShort(x.d || isoLocal(x.le))} ${quandSuivi(x).startsWith('à') ? quandSuivi(x) : ''}`.trim() + (qui ? ` · ${qui}` : '') + (x.balle ? ` · ${x.nb} ${balleNom(x.balle, x.nb)}` : '') : 'Pas encore noté',
+    const s = [x ? `${x.d === todayISO() ? "Aujourd'hui" : dShort(x.d || isoLocal(x.le))} ${heureSuivi(x)}`.trim() + (qui ? ` · ${qui}` : '') + (x.balle ? ` · ${x.nb} ${balleNom(x.balle, x.nb)}` : '') : 'Pas encore noté',
       n ? `rappel : ${enBas(SUIVI_JOURS.find(o => o.v === String(n)).l)}` : ''].filter(Boolean).join(' · ');
     return `<div class="row${retard ? ' sev-warn' : ''}">${lead(SUIVI[k].icon)}<div class="row-main"><div class="row-t">${SUIVI[k].l}${retard ? ' · à faire' : ''}</div><div class="row-s">${esc(s)}</div></div></div>`;
   };
   const hist = (Array.isArray(p.suiviHist) ? p.suiviHist : []).filter(x => x && SUIVI[x.k] && Number.isFinite(x.le)).slice(0, 12);
   return section('Eau et foin', `<div class="list">${ligne('eau')}${ligne('foin')}</div>
-    ${hist.length ? `<details class="mat-hist"><summary>Les ${hist.length} derniers passages</summary><ul>${hist.map(x => `<li><b>${SUIVI[x.k].fait}</b> · ${esc(dShort(x.d || isoLocal(x.le)))} ${esc(quandSuivi(x).startsWith('à') ? quandSuivi(x) : '')}${nomDe(x.par) ? ' · ' + esc(nomDe(x.par)) : ''}${x.balle ? ' · ' + esc(`${x.nb} ${balleNom(x.balle, x.nb)}`) : ''}</li>`).join('')}</ul></details>` : ''}
+    ${hist.length ? `<details class="mat-hist"><summary>Les ${hist.length} derniers passages</summary><ul>${hist.map(x => `<li><b>${SUIVI[x.k].fait}</b> · ${esc(dShort(x.d || isoLocal(x.le)))} ${esc(heureSuivi(x))}${nomDe(x.par) ? ' · ' + esc(nomDe(x.par)) : ''}${x.balle ? ' · ' + esc(`${x.nb} ${balleNom(x.balle, x.nb)}`) : ''}</li>`).join('')}</ul></details>` : ''}
     ${!st.occupe ? '<p class="note">Les boutons Eau et Foin apparaissent sur le pré quand des chevaux y sont.</p>' : ''}`, regle);
 }
 ACT['pre-suivi-regler'] = d => {

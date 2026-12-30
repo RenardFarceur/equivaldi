@@ -205,7 +205,7 @@ function formMvt(id, pre = {}) {
     ${grp('Mouvement', chips('msens', [{ v: 'in', l: 'Entrée : livraison, achat' }, { v: 'out', l: 'Sortie : ouvert, donné, perdu' }], [m.sens]))}
     <div class="grid2">${fld('Quantité', inp('f_mq', decTxt(m.qte), numAttr))}${fld('Date', inp('f_md', m.date, 'type="date"'))}</div>
     <div id="w_min" style="display:flex;flex-direction:column;gap:16px"${m.sens === 'in' ? '' : ' hidden'}>
-      ${fld(`Prix ${a0 ? 'par ' + esc(uniteTxt(a0, 1)) : $t('unitaire')} (${signe()})`, inp('f_mprix', m.prix != null ? decTxt(m.prix) : '', numAttr + ' placeholder="Facultatif"'))}
+      ${fld(a0 ? `Prix par ${esc(uniteTxt(a0, 1))} (${signe()})` : `Prix unitaire (${signe()})`, inp('f_mprix', m.prix != null ? decTxt(m.prix) : '', numAttr + ' placeholder="Facultatif"'))}
       ${payeField(m.payePar, 'f_mprix', Number(m.prix) || 0)}
       ${fld('Fournisseur', inp('f_morig', m.origine, 'list="dl-morig" maxlength="60" autocomplete="off" placeholder="Coopérative, sellerie…"'))}
     </div>

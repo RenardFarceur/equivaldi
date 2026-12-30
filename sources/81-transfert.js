@@ -22,7 +22,7 @@ function paquetCheval(hid) {
 }
 const resumePaquet = p => {
   const n = c => p.elements.filter(e => e.col === c).length;
-  const bouts = [[n('soins'), 'soin', 'soins'], [n('concours'), 'concours', 'concours'], [n('seances'), 'séance', 'séances']].filter(x => x[0]).map(x => `${x[0]} ${x[0] > 1 ? x[2] : x[1]}`);
+  const bouts = [[n('soins'), pl(n('soins'), 'soin')], [n('concours'), pl(n('concours'), 'concours', 'concours')], [n('seances'), pl(n('seances'), 'séance')]].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`);
   return bouts.length ? bouts.join(', ') : 'pas encore de soin, concours ni séance';
 };
 
