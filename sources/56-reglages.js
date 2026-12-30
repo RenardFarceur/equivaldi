@@ -8,24 +8,24 @@ function dureeTxt(n) {
   return m <= 1 ? `Tous les ${n} jours` : `Environ tous les ${m} mois`;
 }
 const rinp = (id, v, aria) => `<input class="rinput" id="${id}" inputmode="numeric" autocomplete="off" value="${esc(v ?? '')}" aria-label="${esc(aria)}"><span class="muted small">j</span>`;
-const balleRow = b => `<div class="row" data-bid="${esc(b.id)}"><input class="rinput b-nom" style="flex:1;width:auto;text-align:left" value="${esc(b.nom)}" aria-label="Nom du type de balle" autocomplete="off"><input class="rinput b-poids" inputmode="decimal" value="${esc(b.poids)}" aria-label="Poids moyen en kg" autocomplete="off"><span class="muted small">kg</span><button type="button" class="iconbtn" data-act="del-balle" aria-label="Retirer ce type">${ic('trash', 'sm')}</button></div>`;
+const balleRow = b => `<div class="row" data-bid="${esc(b.id)}"><input class="rinput b-nom" style="flex:1;width:auto;text-align:left" value="${esc(tv(b.nom))}" aria-label="Nom du type de balle" autocomplete="off"><input class="rinput b-poids" inputmode="decimal" value="${esc(b.poids)}" aria-label="Poids moyen en kg" autocomplete="off"><span class="muted small">kg</span><button type="button" class="iconbtn" data-act="del-balle" aria-label="Retirer ce type">${ic('trash', 'sm')}</button></div>`;
 
 VIEWS.reglages = () => {
   // propriétaire en pension : son écurie, son compte, les messages, rien des réglages du carnet
-  if (estProprio() || estCavalier()) return { title: 'Réglages', eyebrow: 'EquiValdi', html: monEcurieHtml() + installerHtml() + rappelsReglagesHtml() + (estCavalier() ? '' : equipeHtml()) + notifsHtml() + retoursHtml() + mesuresReglageHtml() + aProposHtml(), fab: null };
+  if (estProprio() || estCavalier()) return { title: 'Réglages', eyebrow: 'EquiValdi', html: monEcurieHtml() + langueHtml() + installerHtml() + rappelsReglagesHtml() + (estCavalier() ? '' : equipeHtml()) + notifsHtml() + retoursHtml() + mesuresReglageHtml() + aProposHtml(), fab: null };
   const C = cfg(), t = todayISO();
   let fin = `${t.slice(0, 4)}-${C.finSaison}`;
   if (!validISO(fin) || fin <= t) fin = `${+t.slice(0, 4) + 1}-${C.finSaison}`;
   const rap = SOINS.filter(T => T.id !== 'autre').map(T =>
     `<div class="row"><div class="row-main"><div class="row-t">${T.label}</div><div class="row-s">${dureeTxt(C.rappels[T.id])}</div></div>${rinp('r_' + T.id, C.rappels[T.id] || '', 'Intervalle en jours : ' + T.label)}</div>`).join('');
-  let html = monEcurieHtml() + installerHtml() + rappelsReglagesHtml() + adminSection() + rubriquesHtml() + equipeHtml() + notifsHtml() + crotSection() + section('Rappels de soins', `<div class="list">${rap}</div><p class="note">Nombre de jours entre deux soins. 0 ou vide : pas de rappel. Un soin peut aussi porter sa propre date de rappel. Ces réglages sont communs à toutes les personnes du carnet.</p>`);
+  let html = monEcurieHtml() + langueHtml() + installerHtml() + rappelsReglagesHtml() + adminSection() + rubriquesHtml() + equipeHtml() + notifsHtml() + crotSection() + section('Rappels de soins', `<div class="list">${rap}</div><p class="note">Nombre de jours entre deux soins. 0 ou vide : pas de rappel. Un soin peut aussi porter sa propre date de rappel. Ces réglages sont communs à toutes les personnes du carnet.</p>`);
   // rubriques masquées : leurs réglages restent dans la page (cachés) pour être enregistrés tels quels
   const P = rub('pres'), cache = on => on ? '' : ' hidden';
   html += section(P ? 'Alertes et prés' : 'Alertes', `<div class="list">
     <div class="row"><div class="row-main"><div class="row-t">Prévenir avant l'échéance</div><div class="row-s">Soins à prévoir sur l'accueil</div></div>${rinp('c_alerte', C.alerte, "Jours d'avance")}</div>
     <div class="row"${cache(P)}><div class="row-main"><div class="row-t">Repos visé d'un pré</div><div class="row-s">Avant d'y remettre des chevaux</div></div>${rinp('c_repos', C.repos, 'Jours de repos visés')}</div>
     <div class="row"${cache(P)}><div class="row-main"><div class="row-t">Pâture maximum</div><div class="row-s">Au-delà, l'accueil propose de changer de pré</div></div>${rinp('c_pat', C.paturage, 'Jours de pâture maximum')}</div>
-    <div class="row"${cache(P)}><div class="row-main"><div class="row-t">Surface minimum par cheval</div><div class="row-s">En dessous, l'accueil signale le pré chargé. Vide : pas d'alerte</div></div><input class="rinput" id="c_ha" inputmode="decimal" autocomplete="off" placeholder="0,5" value="${C.haMin ? esc(String(C.haMin).replace('.', ',')) : ''}" aria-label="Surface minimum par cheval, en hectares"><span class="muted small">ha</span></div>
+    <div class="row"${cache(P)}><div class="row-main"><div class="row-t">Surface minimum par cheval</div><div class="row-s">En dessous, l'accueil signale le pré chargé. Vide : pas d'alerte</div></div><input class="rinput" id="c_ha" inputmode="decimal" autocomplete="off" placeholder="0,5" value="${C.haMin ? esc(decTxt(C.haMin)) : ''}" aria-label="Surface minimum par cheval, en hectares"><span class="muted small">ha</span></div>
   </div>${P ? '<p class="note">Chaque pré peut avoir ses propres durées dans sa fiche.</p>' : ''}`);
   const foin = section('Foin', `<div class="list" id="balles">${C.balles.map(balleRow).join('')}</div>
     <button type="button" class="link" data-act="add-balle" style="align-self:flex-start">${ic('plus', 'sm')}Ajouter un type de balle</button>
@@ -67,7 +67,7 @@ ACT['save-cfg'] = () => {
   if (!(alerte >= 0) || !(repos >= 1) || !(paturage >= 1)) { toast('Vérifie les nombres de jours des alertes et des prés.', { danger: true }); return; }
   const rawHa = val('c_ha'), haMin = rawHa === '' ? 0 : parseNum(rawHa);
   if (haMin == null || haMin < 0 || haMin > 20) { toast('La surface minimum par cheval se donne en hectares, par exemple 0,5.', { danger: true }); return; }
-  const balles = $$('#balles [data-bid]').map(r => ({ id: r.dataset.bid, nom: $('.b-nom', r).value.trim(), poids: parseNum($('.b-poids', r).value) }));
+  const balles = $$('#balles [data-bid]').map(r => ({ id: r.dataset.bid, nom: canon($('.b-nom', r).value.trim()), poids: parseNum($('.b-poids', r).value) }));
   if (!balles.length) { toast('Garde au moins un type de balle.', { danger: true }); return; }
   if (balles.some(b => !b.nom || !(b.poids > 0))) { toast("Chaque type de balle a besoin d'un nom et d'un poids.", { danger: true }); return; }
   const fs = val('c_fin');
@@ -111,7 +111,7 @@ document.addEventListener('change', e => {
 });
 function confirmImport(d) {
   const lab = { chevaux: 'chevaux', soins: 'soins', pres: 'prés', places: 'séjours au pré', entretiens: 'entretiens', foin: 'mouvements de foin', concours: 'concours', seances: 'séances de travail', taches: 'tâches', stocks: 'articles et mouvements de stock', consignes: 'consignes', messages: 'messages' };
-  const rows = COLS.map(k => `<div class="row"><div class="row-main"><div class="row-t">${Array.isArray(d[k]) ? d[k].length : 0} ${lab[k]}</div></div></div>`).join('');
+  const rows = COLS.map(k => `<div class="row"><div class="row-main"><div class="row-t">${Array.isArray(d[k]) ? d[k].length : 0} ${$t(lab[k])}</div></div></div>`).join('');
   openSheet('Restaurer la sauvegarde', `<p class="note">Sauvegarde du ${d.exporte ? dFull(String(d.exporte).slice(0, 10)) : 'jour inconnu'} :</p><div class="list">${rows}</div><p class="note">Tes données actuelles seront remplacées par celles du fichier.</p>`, {
     submit: 'Remplacer mes données', onSubmit: () => doImport(d)
   });

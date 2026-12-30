@@ -141,9 +141,9 @@ function etatTxt(z) {
   const p = liensCarte().get(z.id);
   if (!p) return z.type === 'verger' ? '' : 'à relier';
   const s = preStatus(p);
-  if (s.sansRotation) return s.occupe ? `${s.horses.length} ${pl(s.horses.length, 'cheval', 'chevaux')}` : 'libre';
+  if (s.sansRotation) return s.occupe ? `${s.horses.length} ${pl(s.horses.length, 'cheval', 'chevaux')}` : $t('libre');
   if (s.occupe) return `${s.days} j sur ${s.max}`;
-  return s.jamais ? 'libre' : s.pret ? `prêt · ${s.repos} j de repos` : `repos ${s.repos} j sur ${s.cible}`;
+  return s.jamais ? $t('libre') : s.pret ? `prêt · ${s.repos} j de repos` : `repos ${s.repos} j sur ${s.cible}`;
 }
 
 /* ---------- Projection ----------

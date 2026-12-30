@@ -70,7 +70,7 @@ export function creerServices({ stripe, db, modeLive, urlAppli, maintenant = () 
   }
   async function portail(cus, flow) {
     const s = await stripe.billingPortal.sessions.create(Object.assign(
-      { customer: cus, return_url: `${urlAppli}/?abo=portail`, locale: 'fr' },
+      { customer: cus, return_url: `${urlAppli}/?abo=portail`, locale: 'auto' },
       await configPortail().then(id => (id ? { configuration: id } : {})),
       flow ? { flow_data: flow } : {}
     ));
@@ -118,7 +118,7 @@ export function creerServices({ stripe, db, modeLive, urlAppli, maintenant = () 
       consent_collection: { terms_of_service: 'required' },
       allow_promotion_codes: true,   // champ « code promo » sur la page de paiement (codes créés dans le Dashboard)
       custom_text: { terms_of_service_acceptance: { message: TEXTE_CGV } },
-      locale: 'fr',
+      locale: 'auto',
       success_url: `${urlAppli}/?abo=ok`,
       cancel_url: `${urlAppli}/?abo=annule`,
       integration_identifier: ETIQUETTE,

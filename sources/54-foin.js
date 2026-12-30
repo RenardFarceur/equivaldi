@@ -2,12 +2,11 @@
 /* ---------- Foin : stock, autonomie, mouvements ---------- */
 const balleNom = (id, n = 1) => {
   const b = cfg().balles.find(x => x.id === id);
-  const nom = b ? b.nom : (id || 'balle');
-  return n > 1 ? plWords(nom) : nom.toLowerCase();
+  return mot(b ? b.nom : (id || 'balle'), n);
 };
 function rowFoin(m) {
   const isIn = m.sens === 'in';
-  const sub = [dFull(m.date), m.origine, isIn && Number(m.prix) > 0 ? `${num(Number(m.prix), 2)} € la balle` : ''].filter(Boolean).join(' · ');
+  const sub = [dFull(m.date), m.origine, isIn && Number(m.prix) > 0 ? `${eur(m.prix)} la balle` : ''].filter(Boolean).join(' · ');
   return `<button type="button" class="row" data-act="edit-foin" data-id="${m.id}"><span class="lead ${isIn ? 'in' : 'out'}">${ic(isIn ? 'plus' : 'minus')}</span><div class="row-main"><div class="row-t">${isIn ? 'Entrée' : 'Sortie'} · ${esc(m.nb)} ${esc(balleNom(m.balle, m.nb))} ${exTag(m)}</div><div class="row-s">${esc(sub)}</div></div></button>`;
 }
 VIEWS.foin = () => {
@@ -18,16 +17,16 @@ VIEWS.foin = () => {
   const A = autonomie(), st = A.st, t = todayISO();
   const types = Object.values(st.by).filter(x => !x.orphan || x.n !== 0);
   let html = seg + `<div class="hero"><div class="eyebrow">Stock estimé</div><div><span class="big">${num(st.kg / 1000, 1)}</span><span class="unit"> t de foin</span></div>
-    ${types.map(x => `<div class="bale-row" data-key="b-${esc(x.b.id)}"><div class="row-main"><div class="row-t">${esc(x.b.nom)}</div><div class="row-s">≈ ${num(x.poidsMoy, 0)} kg la balle</div></div>
+    ${types.map(x => `<div class="bale-row" data-key="b-${esc(x.b.id)}"><div class="row-main"><div class="row-t">${esc(tv(x.b.nom))}</div><div class="row-s">≈ ${num(x.poidsMoy, 0)} kg la balle</div></div>
       <span class="big" aria-label="${x.n} en stock">${x.n}</span>
-      <button type="button" class="stepbtn out" data-act="foin-out" data-balle="${esc(x.b.id)}" aria-label="Entamer une balle : ${esc(x.b.nom)}">${ic('minus')}</button>
-      <button type="button" class="stepbtn" data-act="new" data-what="foin" data-balle="${esc(x.b.id)}" data-sens="in" aria-label="Entrée : ${esc(x.b.nom)}">${ic('plus')}</button></div>`).join('')}
+      <button type="button" class="stepbtn out" data-act="foin-out" data-balle="${esc(x.b.id)}" aria-label="Entamer une balle : ${esc(tv(x.b.nom))}">${ic('minus')}</button>
+      <button type="button" class="stepbtn" data-act="new" data-what="foin" data-balle="${esc(x.b.id)}" data-sens="in" aria-label="Entrée : ${esc(tv(x.b.nom))}">${ic('plus')}</button></div>`).join('')}
     <p class="note" style="margin-top:6px">Touche − à chaque balle entamée : le carnet en déduit ta consommation réelle.</p></div>`;
   if (A.rate) {
     const jours = Math.floor(A.days), pct = A.besoin ? Math.min(100, Math.round(A.kg / A.besoin * 100)) : 0, ref = balleRef(st);
     const solde = A.solde >= 0
       ? `<span class="pill ok">${ic('check')}Excédent ≈ ${num(A.solde / 1000, 1)} t</span>`
-      : `<span class="pill danger">Manque ≈ ${num(-A.solde / 1000, 1)} t${ref ? ` · ${Math.ceil(-A.solde / ref.poidsMoy)} ${esc(plWords(ref.b.nom))}` : ''}</span>`;
+      : `<span class="pill danger">Manque ≈ ${num(-A.solde / 1000, 1)} t${ref ? ` · ${Math.ceil(-A.solde / ref.poidsMoy)} ${esc(mot(ref.b.nom, 2))}` : ''}</span>`;
     const ratelier = A.enCours >= 5 ? ` En comptant ≈ ${num(A.enCours, 0)} kg encore au râtelier.` : '';
     let card = `<div class="card">
       <div class="pnums"><span class="big">${num(jours, 0)}</span><span class="unit">${pl(jours, 'jour')} · jusqu'au ${dFull(addDays(t, jours))}</span></div>
@@ -46,9 +45,9 @@ VIEWS.foin = () => {
   const since = addDays(t, -365);
   const buys = list('foin').filter(m => m.sens === 'in' && m.date > since && Number(m.prix) > 0);
   if (buys.length) {
-    const eur = buys.reduce((a, m) => a + m.nb * Number(m.prix), 0);
+    const tot = buys.reduce((a, m) => a + m.nb * Number(m.prix), 0);
     const kg = buys.reduce((a, m) => a + m.nb * (Number(m.poids) || (st.by[m.balle] ? st.by[m.balle].b.poids : 0)), 0);
-    html += section('Achats sur 12 mois', `<div class="stats"><div class="stat"><b>${num(eur, 0)} €</b><span>dépensés</span></div><div class="stat"><b>${kg ? num(eur / kg * 1000, 0) : '–'}</b><span>€ la tonne</span></div><div class="stat"><b>${num(kg / 1000, 1)}</b><span>t achetées</span></div></div>`);
+    html += section('Achats sur 12 mois', `<div class="stats"><div class="stat"><b>${eur(Math.round(tot))}</b><span>dépensés</span></div><div class="stat"><b>${kg ? eur(Math.round(tot / kg * 1000)) : '–'}</b><span>la tonne</span></div><div class="stat"><b>${num(kg / 1000, 1)}</b><span>t achetées</span></div></div>`);
   }
   const mv = list('foin').sort((a, b) => b.date.localeCompare(a.date) || (b.maj || 0) - (a.maj || 0)).slice(0, 40);
   html += section('Mouvements', mv.length ? `<div class="list">${mv.map(rowFoin).join('')}</div>` : emptyH('Aucun mouvement', 'Ajoute ta première livraison ou récolte avec le bouton +.'),
@@ -143,7 +142,7 @@ ACT['foin-out-pick'] = () => {
   if (!xs.length) { toast('Aucune balle en stock : ajoute une entrée de foin.'); formFoin(null, { sens: 'in' }); return; }
   if (xs.length === 1) { quickOut(xs[0].b.id); return; }
   openSheet('Quelle balle entames-tu ?', `<div class="list">${xs.map(x =>
-    `<button type="button" class="row" data-act="foin-out" data-balle="${esc(x.b.id)}">${lead('bale')}<div class="row-main"><div class="row-t">${esc(x.b.nom)}</div><div class="row-s">${x.n} en stock</div></div><span class="row-end">${ic('minus')}</span></button>`).join('')}</div>`);
+    `<button type="button" class="row" data-act="foin-out" data-balle="${esc(x.b.id)}">${lead('bale')}<div class="row-main"><div class="row-t">${esc(tv(x.b.nom))}</div><div class="row-s">${x.n} en stock</div></div><span class="row-end">${ic('minus')}</span></button>`).join('')}</div>`);
 };
 
 function formFoin(id, pre = {}) {
@@ -151,7 +150,7 @@ function formFoin(id, pre = {}) {
   if (id && !ex) return;
   const C = cfg();
   const m = ex ? clone(ex) : { sens: pre.sens === 'out' ? 'out' : 'in', balle: pre.balle || C.balles[0].id, nb: 1, date: todayISO() };
-  const bOpts = C.balles.map(b => ({ v: b.id, l: b.nom }));
+  const bOpts = C.balles.map(b => ({ v: b.id, l: tv(b.nom) }));
   if (ex && !C.balles.some(b => b.id === ex.balle)) bOpts.push({ v: ex.balle, l: ex.balle });
   const origines = Array.from(new Set([...pres(true).map(p => 'Récolte ' + p.nom), ...historyValues('foin', 'origine')]));
   const defW = b => (C.balles.find(x => x.id === b) || {}).poids || '';
@@ -160,7 +159,7 @@ function formFoin(id, pre = {}) {
     ${grp('Type de balle', chips('balle', bOpts, m.balle), 'Types et poids moyens se règlent dans les réglages.')}
     <div class="grid2">${fld('Nombre', inp('f_nb', m.nb, 'inputmode="numeric" autocomplete="off" required'))}${fld('Date', inp('f_date', m.date, 'type="date" required'))}</div>
     <div id="w_in" style="display:flex;flex-direction:column;gap:16px"${m.sens === 'in' ? '' : ' hidden'}>
-      <div class="grid2">${fld('Poids par balle (kg)', inp('f_poids', m.poids, `${numAttr} placeholder="${defW(m.balle)}"`))}${fld('Prix par balle (€)', inp('f_prix', m.prix != null ? String(m.prix).replace('.', ',') : '', numAttr + ' placeholder="vide si récolte"'))}</div>
+      <div class="grid2">${fld('Poids par balle (kg)', inp('f_poids', m.poids, `${numAttr} placeholder="${defW(m.balle)}"`))}${fld(`Prix par balle (${signe()})`, inp('f_prix', m.prix != null ? decTxt(m.prix) : '', numAttr + ' placeholder="vide si récolte"'))}</div>
       ${payeField(m.payePar, 'f_prix', Number(m.prix) || 0)}
       ${fld('Provenance', inp('f_orig', m.origine, `list="dl-orig" autocomplete="off" placeholder="Récolte d'un pré, fournisseur…"`))}
     </div>

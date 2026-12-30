@@ -1,0 +1,26 @@
+name: Taux de change
+on:
+  schedule:
+    - cron: '23 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: taux
+jobs:
+  taux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Mettre à jour taux.json
+        run: node sources/langues/outils/taux.mjs
+      - name: Enregistrer
+        run: |
+          git diff --quiet taux.json && exit 0
+          git config user.name "taux"
+          git config user.email "taux@users.noreply.github.com"
+          git commit -m "Taux de change de la semaine" taux.json
+          git push

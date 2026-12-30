@@ -13,11 +13,11 @@ const diffDays = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
 const DTF = {};
 function fmt(iso, o) {
   const k = JSON.stringify(o);
-  if (!DTF[k]) DTF[k] = new Intl.DateTimeFormat('fr-FR', Object.assign({ timeZone: 'UTC' }, o));
+  if (!DTF[k]) DTF[k] = new Intl.DateTimeFormat(LOCALE, Object.assign({ timeZone: 'UTC' }, o));
   return DTF[k].format(new Date(toUTC(iso)));
 }
 const sameYear = iso => iso.slice(0, 4) === todayISO().slice(0, 4);
-const dShort = iso => validISO(iso) ? fmt(iso, { day: 'numeric', month: 'short' }) + (sameYear(iso) ? '' : ' ' + iso.slice(0, 4)) : '';
+const dShort = iso => !validISO(iso) ? '' : sameYear(iso) ? fmt(iso, { day: 'numeric', month: 'short' }) : dFull(iso);
 const dLong = iso => fmt(iso, { weekday: 'long', day: 'numeric', month: 'long' });
 const dTete = iso => fmt(iso, { weekday: 'short', day: 'numeric', month: 'long' });
 const dFull = iso => validISO(iso) ? fmt(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
@@ -37,7 +37,7 @@ function dRel(iso) {
 const NF = {};
 function num(v, d = 1) {
   if (v == null || !Number.isFinite(v)) return '–';
-  if (!NF[d]) NF[d] = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: d });
+  if (!NF[d]) NF[d] = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: d });
   return NF[d].format(v);
 }
 function parseNum(s) {
@@ -70,10 +70,12 @@ const pl = (n, s, p) => (Math.abs(n) >= 2 ? (p || s + 's') : s);
 /* « Célia », « Célia et Marie », « Célia, Marie et Léa » */
 const etListe = ns => ns.length < 2 ? ns.join('') : `${ns.slice(0, -1).join(', ')} et ${ns[ns.length - 1]}`;
 const nJ = n => `${n} ${pl(n, 'jour')}`;
-const ordinal = n => n === 1 ? '1<sup>er</sup>' : `${n}<sup>e</sup>`;
-const ordTxt = n => n === 1 ? '1er' : `${n}e`;
+const ordTxt = n => LANGUE === 'fr' ? (n === 1 ? $brut('1er') : `${n}e`) : LANGUE === 'en' ? n + ({ one: 'st', two: 'nd', few: 'rd' }[new Intl.PluralRules('en', { type: 'ordinal' }).select(n)] || 'th')
+  : n + { de: '.', es: '.º', it: 'º', nl: 'e' }[LANGUE];
+const ordinal = n => LANGUE === 'fr' ? (n === 1 ? '1<sup>er</sup>' : `${n}<sup>e</sup>`) : ordTxt(n);
 const initials = s => (s || '?').trim().split(/\s+/).map(w => w[0] || '').join('').slice(0, 2).toUpperCase();
-const plWords = s => String(s).toLowerCase().split(' ').map(w => /[sxz]$/.test(w) ? w : w + 's').join(' ');
+const enBas = s => LANGUE === 'de' ? String(s) : String(s).toLowerCase();   // en allemand, les noms gardent leur majuscule
+const plWords = s => String(s).toLowerCase().split(' ').map(w => /[sxz]$/.test(w) ? w : w + (/eau$/.test(w) ? 'x' : 's')).join(' ');
 const val = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
 function ageTxt(iso) {
   if (!validISO(iso)) return '';
@@ -81,8 +83,8 @@ function ageTxt(iso) {
   const [ty, tm, td] = todayISO().split('-').map(Number);
   const months = (ty - y) * 12 + (tm - m) - (td < d ? 1 : 0);
   if (months < 0) return '';
-  if (months < 24) return `${months} mois`;
-  return `${Math.floor(months / 12)} ans`;
+  if (months < 24) return `${months} ${pl(months, 'mois', 'mois')}`;
+  return `${Math.floor(months / 12)} ${pl(Math.floor(months / 12), 'an')}`;
 }
 
 /* ---------- Icônes (trait 2 px, grille 24) ---------- */
@@ -150,13 +152,27 @@ const durTxt = m => {
   const h = Math.floor(m / 60), r = m % 60;
   return r ? `${h}\u00a0h\u00a0${pad(r)}` : `${h}\u00a0h`;
 };
-const NF2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/* Montant en euros : centimes seulement s'il y en a */
-const eur = v => { const r = Math.round((Number(v) || 0) * 100) / 100; return (Number.isInteger(r) ? num(r, 0) : NF2.format(r)) + ' €'; };
+const NF2 = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* Montants du carnet : notés dans la devise du carnet (cfg().devise), montrés dans la mienne (05-langue.js).
+   eur : pour lire (« ≈ » quand c'est converti) ; montantExact : pour payer (relevés), dans la devise du carnet */
+const deviseCarnet = () => cfg().devise;
+const eur = v => prixPourMoi(v, deviseCarnet());
+const montantExact = (v, d = deviseCarnet()) => montant(v, d);
+const signe = () => signeDevise(deviseCarnet());
+/* Un nombre dans un champ de saisie : virgule ou point, selon la langue */
+const decTxt = v => String(v).replace('.', VIRGULE);
+/* Nom commun rangé en français (balle, sac, seau…), accordé ; ailleurs qu'en français, le pluriel vient du dictionnaire */
+function mot(s, n = 1) {
+  const f = canon(s), k = String(f).toLowerCase();
+  if (LANGUE === 'fr') return n > 1 ? plWords(f) : k;
+  const t = traduction(`${k}|${plWords(f)}`);
+  return t ? t.split('|')[n === 1 ? 0 : 1] : tv(f);
+}
 const telHref = s => 'tel:' + String(s || '').replace(/[^\d+]/g, '');
 /* Heures avec espaces insécables : « 8 h 05 » ne se coupe jamais en fin de ligne */
-const hTxt = ms => { const d = new Date(ms); return `${d.getHours()}\u00a0h\u00a0${pad(d.getMinutes())}`; };
-const heureTxt = s => { if (!/^\d{2}:\d{2}$/.test(s || '')) return ''; const [h, m] = s.split(':'); return m === '00' ? `${+h}\u00a0h` : `${+h}\u00a0h\u00a0${m}`; };
+const heureLoc = (h, m) => new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' }).format(new Date(2026, 0, 1, h, m));
+const hTxt = ms => { const d = new Date(ms); return LANGUE !== 'fr' ? heureLoc(d.getHours(), d.getMinutes()) : `${d.getHours()}\u00a0h\u00a0${pad(d.getMinutes())}`; };
+const heureTxt = s => { if (!/^\d{2}:\d{2}$/.test(s || '')) return ''; const [h, m] = s.split(':'); return LANGUE !== 'fr' ? heureLoc(+h, +m) : m === '00' ? `${+h}\u00a0h` : `${+h}\u00a0h\u00a0${m}`; };
 const ICON_VB = {};   // icônes pleines tirées du logo (autre repère que 24 × 24)
 const ic = (n, c = '') => `<svg class="ic${ICON_VB[n] ? ' solid' : ''} ${c}" viewBox="${ICON_VB[n] || '0 0 24 24'}" aria-hidden="true" focusable="false">${ICONS[n] || ''}</svg>`;
 
@@ -206,3 +222,15 @@ const NB_COULEURS = 8;
 /* Jours de la semaine (0 = dimanche, comme getUTCDay) */
 const JOURS = [{ id: 1, l: 'Lun' }, { id: 2, l: 'Mar' }, { id: 3, l: 'Mer' }, { id: 4, l: 'Jeu' }, { id: 5, l: 'Ven' }, { id: 6, l: 'Sam' }, { id: 0, l: 'Dim' }];
 const METIERS = ['Vétérinaire', 'Maréchal', 'Dentiste', 'Ostéopathe', 'Coach', 'Fourrage', 'Sellerie', 'Transport', 'Autre'];
+/* Valeurs rangées en français dans la base, quelle que soit la langue de la personne : deux personnes d'une même écurie
+   peuvent lire le carnet chacune dans sa langue. tv() les traduit à l'affichage, canon() les remet en français à la saisie. */
+let CANON = null;
+function canon(s) {
+  if (LANGUE === 'fr' || !s) return s;
+  if (!CANON) {
+    CANON = new Map();
+    [ALIMENTS, SEXES, RACES, ROBES, DISCIPLINES, ENTRETIENS, TYPES_SEANCE, LIEUX, METIERS, UNITES, DEF_BALLES.map(b => b.nom)].flat()
+      .forEach(v => { const k = tv(v).toLowerCase(); if (!CANON.has(k)) CANON.set(k, v); });
+  }
+  return CANON.get(String(s).trim().toLowerCase()) || s;
+}

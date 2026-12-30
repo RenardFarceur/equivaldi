@@ -189,13 +189,13 @@ function rationParRepas(h) {
 }
 function carteBox(h) {
   const e = ecurieOuverte() || {}, rp = rationParRepas(h);
-  const ident = [h.sexe, h.race, h.robe, validISO(h.naissance) ? ageTxt(h.naissance) : ''].filter(Boolean).join(' · ');
+  const ident = [tv(h.sexe), tv(h.race), tv(h.robe), validISO(h.naissance) ? ageTxt(h.naissance) : ''].filter(Boolean).join(' · ');
   const notes = String(h.notes || '').trim();
   const prop = h.proprietaire || '';
   return `<div class="etq etq-box">
     <div class="etq-tete">${av(h, 'xl')}<div class="etq-nom"><b>${esc(h.nom)}</b><span>${esc(ident)}</span></div>${QR.svg(lienEtiquette('cheval', h.id), `QR code de la fiche de ${h.nom}`)}</div>
     <div class="etq-corps">
-      <div class="etq-ration">${rp.length ? rp.map(x => `<div class="etq-repas"><span>${esc(x.r.label)}</span><ul>${x.l.map(l => `<li>${esc(l.aliment)}${l.qte != null ? ` <b>${num(l.qte, 2)} ${esc(l.unite || '')}</b>` : ''}</li>`).join('')}</ul></div>`).join('') : '<p class="etq-vide">Ration à noter dans la fiche du cheval.</p>'}</div>
+      <div class="etq-ration">${rp.length ? rp.map(x => `<div class="etq-repas"><span>${esc(x.r.label)}</span><ul>${x.l.map(l => `<li>${esc(tv(l.aliment))}${l.qte != null ? ` <b>${num(l.qte, 2)} ${esc(tv(l.unite) || '')}</b>` : ''}</li>`).join('')}</ul></div>`).join('') : '<p class="etq-vide">Ration à noter dans la fiche du cheval.</p>'}</div>
       ${notes ? `<div class="etq-savoir"><span>À savoir</span><p>${esc(notes.length > 220 ? notes.slice(0, 217) + '…' : notes)}</p></div>` : ''}
     </div>
     <div class="etq-pied"><span>${[prop ? `Propriétaire : ${esc(prop)}` : '', `Ration au ${dFull(todayISO())}`, e.nom ? esc(e.nom) : ''].filter(Boolean).join(' · ')}</span><span class="etq-scan">QR code : sa fiche dans EquiValdi</span></div>

@@ -119,6 +119,7 @@ function render() {
   }
   currentFab = v.fab || null;
   activitesApresRendu();   // notifications et places prises (78-activites.js)
+  deviseNouvelleEcurie();   // 85-langue-reglages.js
   const fab = $('#fab');
   fab.hidden = !currentFab || sync.readOnly;
   fab.setAttribute('aria-label', v.fabLabel || 'Ajouter');

@@ -27,7 +27,7 @@ function alerts() {
   if (rub('concours')) list('concours').forEach(c => {
     const h = cheval(c.horseId);
     if (!h || c.statut === 'forfait') return;
-    const n = diffDays(t, c.date), nom = c.lieu || c.discipline || 'Concours';
+    const n = diffDays(t, c.date), nom = c.lieu || tv(c.discipline) || 'Concours';
     const act = `data-act="edit-concours" data-id="${c.id}"`;
     if (n >= 0 && n <= 45) {
       vacCheck(c).filter(i => i.sev === 'danger').forEach(i => out.push({ sev: 'danger', icon: 'syringe', t: `${h.nom} · ${nom} ${dShort(c.date)}`, s: i.msg, act, ord: n - 100 }));
@@ -39,9 +39,9 @@ function alerts() {
     if (n < 0 && n >= -30 && !hasResult(c)) out.push({ sev: 'info', icon: 'rosette', t: `${h.nom} · ${nom}`, s: `Résultat du ${dShort(c.date)} à saisir`, act, ord: 50 });
   });
   if (rub('seances')) list('seances').filter(s => s.statut === 'prevu' && validISO(s.date) && s.date < t && cheval(s.horseId) && !cheval(s.horseId).archive).forEach(s =>
-    out.push({ sev: 'info', icon: 'timer', t: `${hNom(s.horseId)} · ${s.type || 'Séance'}${s.coach ? ' avec ' + s.coach : ''}`, s: `Séance prévue le ${dShort(s.date)} : à confirmer`, act: `data-act="edit-seance" data-id="${s.id}"`, ord: 40 }));
+    out.push({ sev: 'info', icon: 'timer', t: `${hNom(s.horseId)} · ${tv(s.type) || 'Séance'}${s.coach ? ' avec ' + s.coach : ''}`, s: `Séance prévue le ${dShort(s.date)} : à confirmer`, act: `data-act="edit-seance" data-id="${s.id}"`, ord: 40 }));
   const A = autonomie();
-  if (rub('foin') && A.rate && A.days != null && A.days < 30) out.push({ sev: A.days < 10 ? 'danger' : 'warn', icon: 'bale', t: `Foin : environ ${nJ(Math.floor(A.days))} de stock`, s: `Au rythme de ${num(A.rate, 0)} kg par jour`, act: 'data-act="go" data-tab="foin"', ord: A.days - 30 });
+  if (rub('foin') && A.rate && A.days != null && A.days < 30) out.push({ foin: true, sev: A.days < 10 ? 'danger' : 'warn', icon: 'bale', t: `Foin : environ ${nJ(Math.floor(A.days))} de stock`, s: `Au rythme de ${num(A.rate, 0)} kg par jour`, act: 'data-act="go" data-tab="foin"', ord: A.days - 30 });
   alertesSante(out);   // documents du cheval à renouveler (71-sante.js)
   alertesStocks(out);  // aliments, litière, produits (72-stocks.js)
   alertesEauFoin(out); // eau et foin des prés occupés (79-eau-foin.js)
@@ -55,9 +55,9 @@ function agenda() {
   list('soins').filter(s => s.statut === 'prevu' && s.date >= t && s.date <= lim && cheval(s.horseId)).forEach(s =>
     items.push({ d: s.date, icon: soinIcon(s), t: `${soinLabel(s)} · ${hNom(s.horseId)}`, s: [s.praticien, s.notes].filter(Boolean).join(' · ') || 'Rendez-vous prévu', act: `data-act="edit-soin" data-id="${s.id}"` }));
   if (rub('concours')) list('concours').filter(c => c.date >= t && c.date <= lim && c.statut !== 'forfait').forEach(c =>
-    items.push({ d: c.date, icon: 'rosette', t: `${c.lieu || 'Concours'} · ${hNom(c.horseId)}`, s: [c.discipline, nivLabel(c.niveau), c.epreuve].filter(Boolean).join(' · ') || 'Concours', act: `data-act="edit-concours" data-id="${c.id}"` }));
+    items.push({ d: c.date, icon: 'rosette', t: `${c.lieu || 'Concours'} · ${hNom(c.horseId)}`, s: [tv(c.discipline), nivLabel(c.niveau), c.epreuve].filter(Boolean).join(' · ') || 'Concours', act: `data-act="edit-concours" data-id="${c.id}"` }));
   if (rub('seances')) list('seances').filter(s => s.statut === 'prevu' && validISO(s.date) && s.date >= t && s.date <= lim && cheval(s.horseId)).forEach(s =>
-    items.push({ d: s.date, h: s.heure || '', icon: 'timer', t: `${s.type || 'Séance'}${s.coach ? ' avec ' + s.coach : ''} · ${hNom(s.horseId)}`, s: [heureTxt(s.heure), s.lieu, nomDe({ uid: s.cavalierUid, nom: s.cavalier })].filter(Boolean).join(' · ') || 'Séance prévue', act: `data-act="edit-seance" data-id="${s.id}"` }));
+    items.push({ d: s.date, h: s.heure || '', icon: 'timer', t: `${tv(s.type) || 'Séance'}${s.coach ? ' avec ' + s.coach : ''} · ${hNom(s.horseId)}`, s: [heureTxt(s.heure), tv(s.lieu), nomDe({ uid: s.cavalierUid, nom: s.cavalier })].filter(Boolean).join(' · ') || 'Séance prévue', act: `data-act="edit-seance" data-id="${s.id}"` }));
   rappels().filter(r => !r.planned && r.days > C.alerte && r.due <= lim).forEach(r =>
     items.push({ d: r.due, icon: r.type.icon, t: `Rappel ${r.type.short} · ${r.h.nom}`, s: `Dernier le ${dShort(r.last.date)}`, act: `data-act="new" data-what="soin" data-hid="${r.h.id}" data-type="${r.type.id}"` }));
   agendaActivites(items, t, lim);   // cours et concours proposés par l'écurie (78-activites.js)
@@ -113,7 +113,7 @@ function auPreHtml() {
 }
 function foinMini() {
   const A = autonomie(), st = A.st;
-  const parts = Object.values(st.by).filter(x => x.n > 0).map(x => `${x.n} ${x.n > 1 ? plWords(x.b.nom) : x.b.nom.toLowerCase()}`);
+  const parts = Object.values(st.by).filter(x => x.n > 0).map(x => `${x.n} ${mot(x.b.nom, x.n)}`);
   const t = parts.length ? `${parts.join(' · ')} <span class="muted">≈ ${num(st.kg / 1000, 1)} t</span>` : 'Aucun stock saisi';
   const s = A.rate ? `Environ ${nJ(Math.floor(A.days))} de foin, jusqu'au ${dShort(addDays(todayISO(), Math.floor(A.days)))}`
     : "Note les balles entamées ou le foin des rations pour estimer l'autonomie";

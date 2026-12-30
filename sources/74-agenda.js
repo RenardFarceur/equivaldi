@@ -17,16 +17,16 @@ function evenementsAgenda(genres, hids) {
     list('soins').filter(s => s.statut === 'prevu' && dansAn(s.date) && cheval(s.horseId) && okH(s.horseId)).forEach(s =>
       out.push({ uid: 'soin-' + s.id, d: s.date, titre: `${soinLabel(s)} · ${hNom(s.horseId)}`, lieu: '', desc: [s.praticien ? 'Avec ' + s.praticien : '', s.produit, s.notes].filter(Boolean).join('\n') }));
     rappels().filter(r => !r.planned && dansAn(r.due) && okH(r.h.id)).forEach(r =>
-      out.push({ uid: `rappel-${r.h.id}-${r.type.id}`, d: r.due, titre: `À prévoir : ${r.type.short} · ${r.h.nom}`, lieu: '', desc: `Dernier ${r.type.label.toLowerCase()} le ${dFull(r.last.date)}. Prends rendez-vous, puis note-le dans EquiValdi.` }));
+      out.push({ uid: `rappel-${r.h.id}-${r.type.id}`, d: r.due, titre: `À prévoir : ${r.type.short} · ${r.h.nom}`, lieu: '', desc: `Dernier ${enBas(r.type.label)} le ${dFull(r.last.date)}. Prends rendez-vous, puis note-le dans EquiValdi.` }));
   }
   if (genres.includes('concours') && rub('concours')) list('concours').filter(c => c.statut !== 'forfait' && cheval(c.horseId) && okH(c.horseId)).forEach(c => {
     if (dansAn(c.date)) out.push({ uid: 'concours-' + c.id, d: c.date, fin: validISO(c.dateFin) && c.dateFin > c.date ? c.dateFin : null, titre: `Concours · ${c.lieu || 'lieu à préciser'} · ${hNom(c.horseId)}`, lieu: c.lieu || '',
-      desc: [c.discipline, nivLabel(c.niveau), c.epreuve, c.cavalier ? 'Cavalier : ' + c.cavalier : ''].filter(Boolean).join(' · ') });
-    if (c.statut === 'a_engager' && dansAn(c.cloture)) out.push({ uid: 'cloture-' + c.id, d: c.cloture, titre: `Clôture des engagements · ${c.lieu || 'concours'} · ${hNom(c.horseId)}`, lieu: '', desc: `Concours du ${dFull(c.date)}. Pense à engager ${hNom(c.horseId)}.` });
+      desc: [tv(c.discipline), nivLabel(c.niveau), c.epreuve, c.cavalier ? 'Cavalier : ' + c.cavalier : ''].filter(Boolean).join(' · ') });
+    if (c.statut === 'a_engager' && dansAn(c.cloture)) out.push({ uid: 'cloture-' + c.id, d: c.cloture, titre: `Clôture des engagements · ${c.lieu || $t('concours')} · ${hNom(c.horseId)}`, lieu: '', desc: `Concours du ${dFull(c.date)}. Pense à engager ${hNom(c.horseId)}.` });
   });
   if (genres.includes('seances') && rub('seances')) list('seances').filter(s => s.statut === 'prevu' && dansAn(s.date) && cheval(s.horseId) && okH(s.horseId)).forEach(s =>
     out.push({ uid: 'seance-' + s.id, d: s.date, heure: /^\d{2}:\d{2}$/.test(s.heure || '') ? s.heure : null, duree: Number(s.duree) > 0 ? Number(s.duree) : 60,
-      titre: `${s.type || 'Séance'}${s.coach ? ' avec ' + s.coach : ''} · ${hNom(s.horseId)}`, lieu: s.lieu || '', desc: [nomDe({ uid: s.cavalierUid, nom: s.cavalier }) ? 'Cavalier : ' + nomDe({ uid: s.cavalierUid, nom: s.cavalier }) : '', s.notes].filter(Boolean).join('\n') }));
+      titre: `${tv(s.type) || 'Séance'}${s.coach ? ' avec ' + s.coach : ''} · ${hNom(s.horseId)}`, lieu: s.lieu || '', desc: [nomDe({ uid: s.cavalierUid, nom: s.cavalier }) ? 'Cavalier : ' + nomDe({ uid: s.cavalierUid, nom: s.cavalier }) : '', s.notes].filter(Boolean).join('\n') }));
   if (genres.includes('docs')) chevaux().filter(h => okH(h.id)).forEach(h => docsDe(h).filter(x => dansAn(x.echeance)).forEach(x =>
     out.push({ uid: `doc-${h.id}-${x.id}`, d: x.echeance, titre: `Échéance : ${docTitre(x)} · ${h.nom}`, lieu: '', desc: [x.type !== 'autre' ? x.nom : '', x.numero ? 'N° ' + x.numero : '', x.note].filter(Boolean).join('\n'), avance: DOC_AVANCE })));
   return out.sort((a, b) => a.d.localeCompare(b.d) || String(a.heure || '').localeCompare(String(b.heure || '')));

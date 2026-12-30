@@ -64,7 +64,7 @@ test('payer : une page de paiement Stripe avec TVA, numéro de TVA, CGV, sans li
   assert.deepEqual(p.consent_collection, { terms_of_service: 'required' });
   assert.equal(p.allow_promotion_codes, true);
   assert.match(p.custom_text.terms_of_service_acceptance.message, /conditions de vente/);
-  assert.equal(p.locale, 'fr');
+  assert.equal(p.locale, 'auto');
   assert.equal(p.success_url, 'https://equivaldi.fr/?abo=ok');
   assert.equal(p.cancel_url, 'https://equivaldi.fr/?abo=annule');
   assert.equal(p.integration_identifier, ETIQUETTE);
@@ -143,7 +143,7 @@ test('gérer : portail, résiliation, carte ; résiliation immédiate avant la s
   assert.deepEqual(ps[1].flow_data, { type: 'subscription_cancel', subscription_cancel: { subscription: 'sub_9' } });
   assert.deepEqual(ps[2].flow_data, { type: 'payment_method_update' });
   assert.equal(ps[0].customer, 'cus_9');
-  assert.equal(ps[0].locale, 'fr');
+  assert.equal(ps[0].locale, 'auto');
   const r = await s.gerer(GERANTE, { sid: 'e1', action: 'resilier-maintenant' });
   assert.equal(r.resilie, true);
   assert.deepEqual(appel(stripe, 'subscriptions.cancel')[0].args, ['sub_9', { prorate: false }]);

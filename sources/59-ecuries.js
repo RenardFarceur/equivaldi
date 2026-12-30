@@ -17,8 +17,8 @@ const sheetErr = m => {
 const eqMsg = (e, def) => (e && e.code === 'invitation' && e.message) || def;
 const idEcurie = e => e ? (e.id || e.sid || null) : null;
 /* Un nom d'écurie dans une phrase : « aux Écuries du Valdi », « du Haras… », « d'Écurie… » */
-const aNom = n => { const s = String(n || ''); return /^les\s/i.test(s) ? 'aux ' + s.slice(4) : /^le\s/i.test(s) ? 'au ' + s.slice(3) : 'à ' + s; };
-const deNom = n => { const s = String(n || ''); return /^les\s/i.test(s) ? 'des ' + s.slice(4) : /^le\s/i.test(s) ? 'du ' + s.slice(3) : /^[aeiouyàâäéèêëîïôöûü]/i.test(s) ? "d'" + s : 'de ' + s; };
+const aNom = n => { const s = String(n || ''); return LANGUE !== 'fr' ? $t('à {0}', s) : /^les\s/i.test(s) ? 'aux ' + s.slice(4) : /^le\s/i.test(s) ? 'au ' + s.slice(3) : 'à ' + s; };
+const deNom = n => { const s = String(n || ''); return LANGUE !== 'fr' ? $t('de {0}', s) : /^les\s/i.test(s) ? 'des ' + s.slice(4) : /^le\s/i.test(s) ? 'du ' + s.slice(3) : /^[aeiouyàâäéèêëîïôöûü]/i.test(s) ? "d'" + s : 'de ' + s; };
 /* Nom court pour l'en-tête : sans le mot générique du début (« Écurie du… », « Haras des… »…) quand il reste un vrai nom */
 function nomCourtEcurie(n) {
   const s = String(n || '').trim();
@@ -42,7 +42,7 @@ function majEcurieBtn() {
   if (!voir) return false;
   const t = (fantome ? 'Admin · ' : demo ? 'Exemple · ' : '') + nomCourtEcurie(e.nom);
   if (b.textContent !== t) b.innerHTML = `<span>${esc(t)}</span>`;   // le texte se coupe dans le span : la zone d'appui du bouton peut dépasser
-  b.setAttribute('aria-label', `${fantome ? 'Mode administrateur, écurie' : demo ? "Écurie d'exemple" : 'Écurie ouverte'} : ${e.nom}. Ouvrir « Mon écurie »`);
+  b.setAttribute('aria-label', $t('{0} : {1}. Ouvrir « Mon écurie »', fantome ? 'Mode administrateur, écurie' : demo ? "Écurie d'exemple" : 'Écurie ouverte', e.nom));
   return true;
 }
 ACT['mon-ecurie'] = () => {

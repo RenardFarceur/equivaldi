@@ -15,7 +15,7 @@ function proprioPills(h) {
 }
 function rowCheval(h) {
   const w = horseWhere(h.id);
-  const sub = [ageTxt(h.naissance), h.sexe, h.race].filter(Boolean).join(' · ');
+  const sub = [ageTxt(h.naissance), tv(h.sexe), tv(h.race)].filter(Boolean).join(' · ');
   return `<button type="button" class="row" data-act="open-cheval" data-id="${h.id}">${av(h, 'm')}<div class="row-main">
     <div class="row-t">${esc(h.nom)} ${exTag(h)}${h.archive ? '<span class="pill">Archivé</span>' : ''}</div>
     <div class="row-s trunc">${esc(sub || 'Fiche à compléter')}</div>
@@ -51,7 +51,7 @@ function rationsDuJour() {
   const head = hay ? `<p class="note">Foin distribué : <b>${num(hay)} kg par jour</b> pour ${hs.length} ${pl(hs.length, 'cheval', 'chevaux')}.</p>` : '';
   return `<div style="display:flex;flex-direction:column;gap:12px">${head}${meals.map(m => `<div class="meal"><div class="meal-h">${m.r.label}<span>${m.items.length} ${pl(m.items.length, 'cheval', 'chevaux')}</span></div>${m.items.map(x =>
     `<button type="button" class="feed" data-act="open-cheval" data-id="${x.h.id}" data-sub="ration">${av(x.h)}<div class="row-main"><div class="row-t">${esc(x.h.nom)}</div><ul>${x.lines.map(l =>
-      `<li>${esc(l.aliment)}${l.qte != null ? ` <b>${num(l.qte, 2)} ${esc(l.unite || '')}</b>` : ''}</li>`).join('')}</ul></div></button>`).join('')}</div>`).join('')}</div>`;
+      `<li>${esc(tv(l.aliment))}${l.qte != null ? ` <b>${num(l.qte, 2)} ${esc(tv(l.unite) || '')}</b>` : ''}</li>`).join('')}</ul></div></button>`).join('')}</div>`).join('')}</div>`;
 }
 
 VIEWS.cheval = p => {
@@ -68,7 +68,7 @@ VIEWS.cheval = p => {
   if (sub === 'soins') html += soinsHtml(h);
   if (sub === 'entrainement') { html += entrainementHtml(h); fab = () => formSeance(null, { hid: h.id }); fabLabel = 'Ajouter une séance'; }
   if (sub === 'concours') { html += concoursCheval(h); fab = () => formConcours(null, { hid: h.id }); fabLabel = 'Ajouter un concours'; }
-  const eyebrow = [ageTxt(h.naissance), h.sexe, h.archive ? 'archivé' : ''].filter(Boolean).join(' · ') || 'Fiche cheval';
+  const eyebrow = [ageTxt(h.naissance), tv(h.sexe), h.archive ? 'archivé' : ''].filter(Boolean).join(' · ') || 'Fiche cheval';
   return { title: h.nom, eyebrow, html, fab, fabLabel };
 };
 
@@ -89,7 +89,7 @@ function ficheHtml(h) {
   const tks = lies.length ? section('Tâches', tachesListe(lies)) : '';
   const items = [
     ['Naissance', h.naissance ? `${dFull(h.naissance)} · ${ageTxt(h.naissance)}` : ''],
-    ['Sexe', h.sexe], ['Race', h.race], ['Robe', h.robe],
+    ['Sexe', tv(h.sexe)], ['Race', tv(h.race)], ['Robe', tv(h.robe)],
     ['Taille', h.taille ? `${num(h.taille, 0)} cm` : ''], ['Poids', h.poids ? `${num(h.poids, 0)} kg` : ''],
     ['N° SIRE / UELN', h.sire], ['Transpondeur', h.puce]
   ].filter(x => x[1]);
@@ -133,7 +133,7 @@ function depensesChevalHtml(h) {
       ? `<button type="button" class="row" data-act="open-membre" data-k="${esc(k)}">${pav(p)}<div class="row-main"><div class="row-t">${esc(p.nom)}</div><div class="row-s">${esc(det)}</div></div><span class="row-end num">${eur(b.v)}</span></button>`
       : `<button type="button" class="row sev-warn" data-act="dep-cheval" data-id="${h.id}">${lead('euro')}<div class="row-main"><div class="row-t">Payeur à indiquer</div><div class="row-s">${esc(det)}</div></div><span class="row-end num">${eur(b.v)}</span></button>`;
   }).join('');
-  return section(`Dépenses ${yr}`, `<div class="card"><div class="pnums"><span class="big">${eur(tot)}</span><span class="unit">${esc(cats.map(x => `${x.c.label.toLowerCase()} ${eur(x.v)}`).join(' · '))}</span></div></div><div class="list">${rows}</div>`,
+  return section(`Dépenses ${yr}`, `<div class="card"><div class="pnums"><span class="big">${eur(tot)}</span><span class="unit">${esc(cats.map(x => `${enBas(x.c.label)} ${eur(x.v)}`).join(' · '))}</span></div></div><div class="list">${rows}</div>`,
     `<button type="button" class="link" data-act="dep-cheval" data-id="${h.id}">Détail ${ic('next', 'sm')}</button>`);
 }
 ACT['dep-cheval'] = d => {
@@ -150,9 +150,9 @@ function rationHtml(h) {
   const actions = `<div class="btnrow"><button type="button" class="btn small primary" data-act="new" data-what="ration" data-hid="${h.id}">${ic('plus', 'sm')}Aliment</button>${others ? `<button type="button" class="btn small" data-act="copy-ration" data-hid="${h.id}">${ic('copy', 'sm')}Copier une autre ration</button>` : ''}</div>`;
   if (!lines.length) return emptyH('Pas encore de ration', 'Ajoute chaque aliment avec sa quantité et les repas où il est donné : il apparaîtra dans les rations du jour.') + actions;
   const rows = lines.map(l => {
-    const repas = (l.repas || []).map(id => (REPAS.find(r => r.id === id) || {}).label).filter(Boolean).join(', ').toLowerCase();
-    const tot = l.qte != null ? `${num(l.qte * nbRepas(l), 2)} ${esc(l.unite || '')}/j` : '';
-    return `<button type="button" class="row" data-act="edit-ration" data-hid="${h.id}" data-lid="${l.id}">${lead(estFoin(l) ? 'bale' : 'bowl')}<div class="row-main"><div class="row-t">${esc(l.aliment)}</div><div class="row-s">${l.qte != null ? `${num(l.qte, 2)} ${esc(l.unite || '')} × ` : ''}${esc(repas)}</div></div><span class="row-end num">${tot}</span></button>`;
+    const repas = (l.repas || []).map(id => (REPAS.find(r => r.id === id) || {}).label).filter(Boolean).map(enBas).join(', ');
+    const tot = l.qte != null ? `${num(l.qte * nbRepas(l), 2)} ${esc(tv(l.unite) || '')}/j` : '';
+    return `<button type="button" class="row" data-act="edit-ration" data-hid="${h.id}" data-lid="${l.id}">${lead(estFoin(l) ? 'bale' : 'bowl')}<div class="row-main"><div class="row-t">${esc(tv(l.aliment))}</div><div class="row-s">${l.qte != null ? `${num(l.qte, 2)} ${esc(tv(l.unite) || '')} × ` : ''}${esc(repas)}</div></div><span class="row-end num">${tot}</span></button>`;
   }).join('');
   const hay = lines.filter(estFoin).reduce((a, l) => { const q = kgLigne(l); return a + (q != null ? q * nbRepas(l) : 0); }, 0);
   const pct = h.poids && hay ? ` · ${num(hay / h.poids * 100, 1)} % de son poids` : '';
@@ -166,7 +166,7 @@ function soinsHtml(h) {
   const rap = R.length ? `<div class="list">${R.map(rowRappel).join('')}</div>`
     : `<p class="note">Les rappels apparaissent dès qu'un soin à intervalle (vaccin, vermifuge, maréchal, dentiste, ostéo) est enregistré. Les intervalles se règlent dans les réglages.</p>`;
   const cost = ss.filter(s => s.date.startsWith(yr) && s.statut !== 'prevu').reduce((a, s) => a + (Number(s.cout) || 0), 0);
-  const hist = ss.length ? `<div class="list">${ss.map(rowSoin).join('')}</div>${cost ? `<p class="note">Dépenses de soins en ${yr} : <b>${num(cost, 2)} €</b></p>` : ''}`
+  const hist = ss.length ? `<div class="list">${ss.map(rowSoin).join('')}</div>${cost ? `<p class="note">Dépenses de soins en ${yr} : <b>${eur(cost)}</b></p>` : ''}`
     : emptyH('Aucun soin enregistré', 'Utilise le bouton + pour noter un vaccin, un vermifuge, le passage du maréchal…');
   // santé (71-sante.js) : le carnet à imprimer, puis le poids et l'état corporel
   const carnet = `<div class="list"><button type="button" class="row" data-act="carnet" data-id="${h.id}">${lead('doc')}<div class="row-main"><div class="row-t">Carnet de santé</div><div class="row-s">Pour le vétérinaire, à imprimer ou enregistrer en PDF</div></div><span class="row-end">${ic('next', 'sm')}</span></button></div>`;
@@ -174,7 +174,7 @@ function soinsHtml(h) {
 }
 function rowSoin(s) {
   const sub = [dFull(s.date), s.praticien, s.produit].filter(Boolean).join(' · ');
-  const end = s.statut === 'prevu' ? '<span class="pill info">Prévu</span>' : (s.cout ? `<span class="row-end num">${num(Number(s.cout), 2)} €</span>` : '');
+  const end = s.statut === 'prevu' ? '<span class="pill info">Prévu</span>' : (s.cout ? `<span class="row-end num">${eur(s.cout)}</span>` : '');
   return `<button type="button" class="row" data-act="edit-soin" data-id="${s.id}">${lead(soinIcon(s))}<div class="row-main"><div class="row-t">${esc(soinLabel(s))} ${exTag(s)}</div><div class="row-s">${esc(sub)}</div></div>${end}</button>`;
 }
 function concoursCheval(h) {

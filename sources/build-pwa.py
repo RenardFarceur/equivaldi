@@ -1,5 +1,5 @@
 """Construit la version installable d'EquiValdi dans le dépôt GitHub (/home/claude/equivaldi)."""
-import base64, glob, hashlib, html as H, json, os, re, shutil, time
+import base64, glob, hashlib, html as H, json, os, re, shutil, subprocess, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = HERE, os.path.dirname(HERE)
@@ -9,9 +9,9 @@ head = src('01-head.html')
 # --- Sécurité : la page n'exécute que ses propres scripts (empreintes calculées ici) et ceux de Firebase, et ne parle qu'aux
 # services utilisés. Un nouveau service (reCAPTCHA, App Check, autre carte…) doit être ajouté ici, sinon le navigateur le bloque.
 FB = 'https://www.gstatic.com/firebasejs/'
-def csp(scripts=(), connect='', img="'self' data:", extra=''):
+def csp(scripts=(), connect='', img="'self' data:", extra='', propre=''):
     h = ' '.join("'sha256-" + base64.b64encode(hashlib.sha256(s.encode()).digest()).decode() + "'" for s in scripts)
-    src_js = f"script-src {h} {FB}" if scripts else "script-src 'none'"
+    src_js = f"script-src {h} {propre}{FB}" if scripts else "script-src 'none'"
     return ('<meta http-equiv="Content-Security-Policy" content="' + f"default-src 'none'; {src_js}; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src {img}; "
             f"connect-src {connect or chr(39) + 'none' + chr(39)}; manifest-src 'self'; {extra}base-uri 'none'; form-action 'self'" + '">')
 # --- Référencement
@@ -47,10 +47,22 @@ VERSION = time.strftime('%Y%m%d%H%M%S')
 mark, logo = src('brand-mark.svg'), src('brand-logo.svg')
 shell = src('02-shell.html').replace('{{MARK}}', mark).replace('{{LOGO}}', logo)
 auth = f'<div id="auth" class="auth" hidden><div class="auth-in">{logo}<div id="authBody"></div></div>{src("site/vitrine.html")}</div>'
-app_js = ''.join(open(p, encoding='utf-8').read() for p in sorted(glob.glob(os.path.join(SRC, '[0-9]*.js'))))
+# --- Langues : les sources sont en français ; langues/outils/compiler.mjs (Node) prépare chaque texte pour la traduction
+LANGUES = ['en', 'de', 'es', 'it', 'nl']
+FICHIERS = [os.path.basename(p) for p in sorted(glob.glob(os.path.join(SRC, '[0-9]*.js')))]
+def compiler(fichiers, *options):
+    r = subprocess.run(['node', os.path.join(SRC, 'langues/outils/compiler.mjs'), *options], input=json.dumps(fichiers), capture_output=True, text=True, encoding='utf-8')
+    if r.returncode: raise SystemExit('Traduction impossible :\n' + r.stderr[-3000:])
+    return json.loads(r.stdout)
+a_traduire = {f: src(f) for f in FICHIERS + ['pwa/firebase.js']}
+compile_ = compiler(a_traduire)
+textes = {t for l in compiler(a_traduire, '--textes').values() for t in l}
+dicos = {l: json.loads(src(f'langues/{l}.json')) for l in LANGUES}
+app_js = ''.join(compile_[f] for f in FICHIERS)
 
-js_pont, js_base = src('pwa/bridge.js').replace('__VERSION__', VERSION), src('pwa/firebase.js')
-CSP_APPLI = csp([js_pont, app_js, js_base],
+js_pont, js_base = src('pwa/bridge.js').replace('__VERSION__', VERSION), compile_['pwa/firebase.js']
+js_langue = src('pwa/langue.js').replace('__VERSION__', VERSION)
+CSP_APPLI = csp([js_pont, js_langue, app_js, js_base], propre="'self' ",   # 'self' : les dictionnaires langues/xx.js
     connect="'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://europe-west1-equivaldi.cloudfunctions.net https://data.geopf.fr",
     img="'self' data: blob: https://data.geopf.fr", extra="worker-src 'self'; ")
 html = f"""<!doctype html>
@@ -80,6 +92,7 @@ html = f"""<!doctype html>
 {shell}
 {auth}
 <script>{js_pont}</script>
+<script>{js_langue}</script>
 <script>{app_js}</script>
 <script type="module">{js_base}</script>
 </body>
@@ -87,7 +100,15 @@ html = f"""<!doctype html>
 """
 os.makedirs(os.path.join(OUT, 'icons'), exist_ok=True)
 open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8').write(html)
-open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8').write(src('pwa/sw.js').replace('__VERSION__', VERSION))
+os.makedirs(os.path.join(OUT, 'langues'), exist_ok=True)
+for l, d in dicos.items():
+    # seuls les textes encore dans l'appli partent en ligne ; un texte sans traduction s'affiche en français
+    utiles = {k: v for k, v in sorted(d.items()) if k in textes}
+    open(os.path.join(OUT, 'langues', l + '.js'), 'w', encoding='utf-8').write('window.EQ_TEXTES=' + json.dumps(utiles, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    print(f'langues/{l}.js', len(utiles), 'textes,', len(textes - set(d)), 'restent en français')
+# les mots des rappels envoyés par le serveur (functions/lib/rappels.js), traduits par le service worker
+RAPPELS = {l: {k: d[k] for k in ('Rappel', "À faire aujourd'hui")} for l, d in dicos.items()}
+open(os.path.join(OUT, 'sw.js'), 'w', encoding='utf-8').write(src('pwa/sw.js').replace('__VERSION__', VERSION).replace('__RAPPELS__', json.dumps(RAPPELS, ensure_ascii=False)))
 shutil.copy(os.path.join(SRC, 'pwa/firestore.rules'), os.path.join(OUT, 'firestore.rules'))
 open(os.path.join(OUT, '.nojekyll'), 'w').write('')
 # domaine personnalisé pour GitHub Pages (le fichier reste à la racine du dépôt)

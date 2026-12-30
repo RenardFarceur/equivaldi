@@ -19,9 +19,9 @@ function poidsRuban(tour, h) {
   if (!(tp >= 100 && tp <= 260)) return null;
   const race = String((h && h.race) || '');
   let p, f;
-  if (RACES_TRAIT.some(r => race.includes(r))) { p = 7.3 * tp - 800; f = 'chevaux de trait'; }
+  if (RACES_TRAIT.some(r => canon(race).includes(r))) { p = 7.3 * tp - 800; f = 'chevaux de trait'; }
   else if (!(hg >= 90 && hg <= 200)) return null;
-  else if (hg < 149) { p = 3.56 * hg + 3.65 * tp - 714.66; f = 'poneys'; }
+  else if (hg < 149) { p = 3.56 * hg + 3.65 * tp - 714.66; f = $t('poneys'); }
   else { p = 3 * hg + 4.3 * tp - 785; f = 'chevaux de selle et de sport'; }
   return p >= 60 ? { kg: Math.round(p / 5) * 5, f } : null;
 }
@@ -97,7 +97,7 @@ function formPesee(hid, id) {
       const maj = () => {
         const e = poidsRuban(parseNum(val('f_ptour')), h), w = $('#w_est');
         w.innerHTML = e ? `Au ruban : environ <b>${num(e.kg, 0)} kg</b> (± 25 kg, formule INRA pour les ${e.f}).${val('f_pkg') ? '' : ' Ce poids sera noté comme estimé.'}`
-          : val('f_ptour') && !h.taille && !RACES_TRAIT.some(r => String(h.race || '').includes(r)) ? `Indique la taille de ${esc(h.nom)} dans sa fiche pour estimer le poids au ruban.` : '';
+          : val('f_ptour') && !h.taille && !RACES_TRAIT.some(r => String(canon(h.race) || '').includes(r)) ? `Indique la taille de ${esc(h.nom)} dans sa fiche pour estimer le poids au ruban.` : '';
       };
       $('#f_ptour').addEventListener('input', maj); $('#f_pkg').addEventListener('input', maj); maj();
     },
@@ -224,10 +224,10 @@ function carnetHtml(h) {
   const pz = peseesDe(h).reverse();
   const docs = docsDe(h).sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999'));
   const prop = h.proprietaire || nomDe({ uid: h.propUid, nom: '' });
-  const ident = [['Sexe', h.sexe], ['Race', h.race], ['Robe', h.robe], ['Naissance', validISO(h.naissance) ? `${dFull(h.naissance)} (${ageTxt(h.naissance)})` : ''],
+  const ident = [['Sexe', tv(h.sexe)], ['Race', tv(h.race)], ['Robe', tv(h.robe)], ['Naissance', validISO(h.naissance) ? `${dFull(h.naissance)} (${ageTxt(h.naissance)})` : ''],
     ['Taille', h.taille ? `${num(h.taille, 0)} cm` : ''], ['Poids', h.poids ? `${num(h.poids, 0)} kg` : ''], ['N° SIRE / UELN', h.sire], ['Transpondeur', h.puce],
     ['Propriétaire', prop], ['Écurie', e && e.nom ? [e.nom, e.commune].filter(Boolean).join(', ') : '']].filter(([, v]) => v);
-  const ration = (h.ration || []).filter(l => l && l.aliment).map(l => `${l.aliment}${l.qte != null ? ` ${num(l.qte, 2)} ${l.unite || ''}` : ''}${(l.repas || []).length ? ` (${l.repas.map(r => (REPAS.find(x => x.id === r) || { label: r }).label.toLowerCase()).join(', ')})` : ''}`);
+  const ration = (h.ration || []).filter(l => l && l.aliment).map(l => `${tv(l.aliment)}${l.qte != null ? ` ${num(l.qte, 2)} ${tv(l.unite) || ''}` : ''}${(l.repas || []).length ? ` (${l.repas.map(r => (REPAS.find(x => x.id === r) || { label: r }).label).map(enBas).join(', ')})` : ''}`);
   return `<article class="carnet">
     <header class="cn-tete"><div><p class="cn-sur">Carnet de santé</p><h2>${esc(h.nom)}</h2></div><p class="cn-date">Édité le ${dFull(t)}</p></header>
     <dl class="cn-id">${ident.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>

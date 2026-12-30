@@ -12,7 +12,7 @@ function chargerRetours(forcer = false) {
     .then(() => { retEnCours = null; rerenderSoon(); });
   return retEnCours;
 }
-const jourHeure = ms => `${dShort(isoOf(new Date(ms)))} à ${hTxt(ms)}`;
+const jourHeure = ms => $t('{0} à {1}', dShort(isoOf(new Date(ms))), hTxt(ms));
 
 /* Réglages › Une idée, un souci ? */
 function retoursHtml() {

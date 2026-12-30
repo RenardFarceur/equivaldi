@@ -1,0 +1,15 @@
+{
+  "ignorer": ["ABCD-EF23", "ABCD-2345", "EquiValdi", "Stripe", "Facebook", "Instagram", "QR code", "PDF", "OK", "© IGN"],
+  "donnees": ["UNITES", "ALIMENTS", "ALIM_RAPIDES", "SEXES", "RACES", "ROBES", "DISCIPLINES", "ENTRETIENS", "TYPES_SEANCE", "LIEUX", "METIERS", "ICONS", "DEF_BALLES", "CONDITIONNEMENTS", "RACES_TRAIT"],
+  "fichiersFrancais": ["05-langue.js", "75-sondage.js", "83-mesures.js", "84-rapport.js"],
+  "mots": ["aujourd'hui", "demain", "hier", "annuel", "mensuel", "attendent", "attend", "revient", "reviennent", "l'autre", "lue", "leurs", "pistes", "vergers", "abris", "abreuvoirs", "(ruban)", "gratuite"],
+  "liens": ["avec", "à", "par", "en", "le", "du", "de", "au", "pour"],
+  "enPlus": ["mesure", "poignée", "chevaux", "soins", "entretiens", "concours", "consignes", "messages",
+    "balle|balles", "round|rounds", "petite botte|petites bottes", "gros cube|gros cubes", "sac|sacs", "seau|seaux", "ballot|ballots", "bidon|bidons", "botte|bottes", "boîte|boîtes", "pièce|pièces",
+    "EquiValdi, accueil", "Carnet d'écurie", "Crottins : ouvrir la boutique", "Réglages", "Ouverture du carnet…", "Sections", "Fermer",
+    "Le carnet d'écurie sur ton téléphone", "Chevaux, rations, vaccins, prés, foin, concours et tâches de l'équipe au même endroit. Gratuit jusqu'à 2 chevaux, même sans réseau au fond du pré.",
+    "Carnet de santé du cheval", "Vaccins, vermifuge, maréchal : les rappels arrivent avant l'échéance", "Rotation des prés", "Jours de pâture et de repos, surface par cheval, carte des parcelles",
+    "Stock de foin", "Combien de jours il reste, et s'il en manque pour finir l'hiver", "Écuries et pensions", "Équipe, propriétaires, relevés du mois, cours et inscriptions",
+    "Tarifs", "Gratuit, puis de 1,99 € à 19,99 € par mois", "Suis EquiValdi sur", "et"],
+  "appelsTechniques": ["$", "$$", "querySelector", "querySelectorAll", "getElementById", "getItem", "setItem", "removeItem", "addEventListener", "dispatchEvent", "CustomEvent", "createElement", "setAttribute", "getAttribute", "removeAttribute", "hasAttribute", "toggleAttribute", "ic", "lead", "val", "mesure", "closest", "matches", "use", "collection", "doc", "where", "orderBy", "lsGet", "lsSet", "DateTimeFormat", "NumberFormat", "localeCompare", "toLocaleString", "RegExp", "getContext"]
+}

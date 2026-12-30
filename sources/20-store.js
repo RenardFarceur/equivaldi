@@ -244,6 +244,7 @@ function subscribeCfg(id = 'reglages', cle = 'cfg') {
     try {
       DB.doc('config/' + id).onSnapshot(snap => {
         if (outbox.some(o => o.k === 'config/' + id)) return;
+        if (!(snap.metadata && snap.metadata.fromCache)) sync.loaded.add('config/' + id);
         if (snap.exists) S[cle] = saine(clone(snap.data()));
         else if (!(snap.metadata && snap.metadata.fromCache)) S[cle] = null;
         dataV++;
@@ -296,6 +297,7 @@ function cfg() {
   const c = S.cfg || {};
   return {
     rappels: Object.assign({}, DEF_RAPPELS, c.rappels || {}),
+    devise: DEVISES.includes(c.devise) ? c.devise : 'EUR',      // devise dans laquelle l'équipe note les montants
     balles: (Array.isArray(c.balles) && c.balles.length) ? c.balles : DEF_BALLES,
     finSaison: /^\d{2}-\d{2}$/.test(c.finSaison || '') ? c.finSaison : '04-30',
     alerte: Number.isFinite(c.alerte) ? c.alerte : 14,

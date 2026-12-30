@@ -17,16 +17,16 @@ const STOCK_SUGG = [
   { nom: 'Huile', cat: 'aliment', unite: 'bidon', contenance: 5, cu: 'L' },
   { nom: 'Copeaux', cat: 'litiere', unite: 'ballot', contenance: 20, cu: 'kg' },
   { nom: 'Paille', cat: 'litiere', unite: 'botte', contenance: 15, cu: 'kg' },
-  { nom: 'Vermifuges', cat: 'soin', unite: 'pièce', contenance: 1, cu: '' }
+  { nom: 'Vermifuges', cat: 'soin', unite: $brut('pièce'), contenance: 1, cu: '' }
 ];
 const STOCK_JOURS = 14;   // jours : l'accueil prévient quand le stock tient moins longtemps
 
 const articles = (tous = false) => list('stocks').filter(x => x.kind === 'article' && (tous || !x.archive)).sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
 const mvtsDe = aid => list('stocks').filter(x => x.kind === 'mvt' && x.article === aid && validISO(x.date));
-const uniteTxt = (a, n) => { const u = a.unite || 'pièce'; return Math.abs(n) > 1 || n === 0 ? (u === 'pièce' ? 'pièces' : plWords(u)) : u; };
+const uniteTxt = (a, n) => mot(a.unite || $brut('pièce'), n === 0 ? 2 : Math.abs(n));
 const qteTxt = (a, n) => `${num(n, Number.isInteger(n) ? 0 : 1)} ${uniteTxt(a, n)}`;
 const contenanceTxt = a => a.contenance && a.cu ? `${uniteTxt(a, 1)} de ${num(a.contenance, 2)} ${a.cu}` : '';
-const memeAliment = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase();
+const memeAliment = (x, y) => String(canon(x) || '').trim().toLowerCase() === String(canon(y) || '').trim().toLowerCase();
 
 /* Stock, rythme et durée d'un article */
 function etatStock(a) {
@@ -57,10 +57,10 @@ function rowArticle(a) {
   const e = etatStock(a);
   const sub = [e.jours != null ? (e.n > 0 ? `≈ ${nJ(Math.floor(e.jours))}` : 'épuisé') : '', contenanceTxt(a), e.bas && e.n > 0 ? 'seuil d\'alerte atteint' : ''].filter(Boolean).join(' · ') || stockCat(a.cat).l;
   return `<div class="bale-row stock-row" data-key="st-${esc(a.id)}">
-    <button type="button" class="stock-main" data-act="open-stock" data-id="${esc(a.id)}">${lead(stockCat(a.cat).icon)}<div class="row-main"><div class="row-t">${esc(a.nom)}</div><div class="row-s${e.sev ? ' sev-' + e.sev : ''}">${esc(sub)}</div></div></button>
+    <button type="button" class="stock-main" data-act="open-stock" data-id="${esc(a.id)}">${lead(stockCat(a.cat).icon)}<div class="row-main"><div class="row-t">${esc(tv(a.nom))}</div><div class="row-s${e.sev ? ' sev-' + e.sev : ''}">${esc(sub)}</div></div></button>
     <span class="big" aria-label="${qteTxt(a, e.n)} en stock">${num(e.n, Number.isInteger(e.n) ? 0 : 1)}</span>
-    <button type="button" class="stepbtn out" data-act="stock-out" data-id="${esc(a.id)}" aria-label="Ouvrir : ${esc(a.nom)}">${ic('minus')}</button>
-    <button type="button" class="stepbtn" data-act="stock-in" data-id="${esc(a.id)}" aria-label="Entrée : ${esc(a.nom)}">${ic('plus')}</button></div>`;
+    <button type="button" class="stepbtn out" data-act="stock-out" data-id="${esc(a.id)}" aria-label="Ouvrir : ${esc(tv(a.nom))}">${ic('minus')}</button>
+    <button type="button" class="stepbtn" data-act="stock-in" data-id="${esc(a.id)}" aria-label="Entrée : ${esc(tv(a.nom))}">${ic('plus')}</button></div>`;
 }
 
 /* La vue « Autres stocks », dans l'onglet Stock */
@@ -79,7 +79,7 @@ function stocksHtml() {
   const achats = list('stocks').filter(m => m.kind === 'mvt' && m.sens === 'in' && !m.inventaire && m.date > since && Number(m.prix) > 0);
   if (achats.length) {
     const tot = achats.reduce((s, m) => s + (Number(m.qte) || 0) * Number(m.prix), 0);
-    html += section('Achats sur 12 mois', `<div class="stats"><div class="stat"><b>${num(tot, 0)} €</b><span>hors foin</span></div><div class="stat"><b>${num(tot / 12, 0)} €</b><span>par mois</span></div></div>`);
+    html += section('Achats sur 12 mois', `<div class="stats"><div class="stat"><b>${eur(Math.round(tot))}</b><span>hors foin</span></div><div class="stat"><b>${eur(Math.round(tot / 12))}</b><span>par mois</span></div></div>`);
   }
   return html;
 }
@@ -93,7 +93,7 @@ VIEWS.stock = p => {
   let rythme;
   if (e.src === 'ration') rythme = `${num(e.parJour, 2)} ${a.cu} par jour d'après ${e.lignes} ${pl(e.lignes, 'ligne')} de ration, soit ${num(e.ration, 2)} ${uniteTxt(a, e.ration)} par jour.`;
   else if (e.src === 'reel') rythme = `${num(e.reel, 2)} ${uniteTxt(a, e.reel)} par jour, d'après la tendance des ${uniteTxt(a, 2)} ouverts ces dernières semaines.`;
-  else rythme = a.aliment ? `Aucune ration ne contient « ${esc(a.aliment)} » en ${a.cu === 'L' ? 'litres' : 'kg ou g'}${e.horsUnite ? ` (${e.horsUnite} ${pl(e.horsUnite, 'ligne')} en mesures ou poignées ne se ${pl(e.horsUnite, 'convertit', 'convertissent')} pas)` : ''}. Touche − à chaque ${uniteTxt(a, 1)} ouvert : après trois ouvertures sur une dizaine de jours, le carnet connaîtra ton rythme.`
+  else rythme = a.aliment ? `Aucune ration ne contient « ${esc(tv(a.aliment))} » en ${a.cu === 'L' ? $t('litres') : 'kg ou g'}${e.horsUnite ? ` (${e.horsUnite} ${pl(e.horsUnite, 'ligne')} en mesures ou poignées ne se ${pl(e.horsUnite, 'convertit', 'convertissent')} pas)` : ''}. Touche − à chaque ${uniteTxt(a, 1)} ouvert : après trois ouvertures sur une dizaine de jours, le carnet connaîtra ton rythme.`
     : `Touche − à chaque ${uniteTxt(a, 1)} ouvert : après trois ouvertures sur une dizaine de jours, le carnet connaîtra ton rythme.`;
   const hero = `<div class="hero"><div class="eyebrow">${esc(stockCat(a.cat).l)}${contenanceTxt(a) ? ' · ' + esc(contenanceTxt(a)) : ''}</div>
     <div><span class="big">${num(e.n, Number.isInteger(e.n) ? 0 : 1)}</span><span class="unit"> ${esc(uniteTxt(a, e.n))} en stock</span></div>
@@ -101,14 +101,14 @@ VIEWS.stock = p => {
     ${ro ? '' : `<div class="btnrow"><button type="button" class="btn" data-act="stock-out" data-id="${esc(a.id)}">${ic('minus', 'sm')}Ouvrir 1 ${esc(uniteTxt(a, 1))}</button><button type="button" class="btn primary" data-act="stock-in" data-id="${esc(a.id)}">${ic('plus', 'sm')}Entrée</button></div>`}</div>`;
   const ms = mvtsDe(a.id).sort((x, y) => y.date.localeCompare(x.date) || (y.maj || 0) - (x.maj || 0)).slice(0, 40);
   const rows = ms.map(m => {
-    const s = [dFull(m.date), m.depart ? 'stock de départ' : m.inventaire ? 'recomptage' : '', m.origine, m.prix > 0 ? `${eur(m.prix)} le ${uniteTxt(a, 1)}` : '', m.notes].filter(Boolean).join(' · ');
+    const s = [dFull(m.date), m.depart ? 'stock de départ' : m.inventaire ? $t('recomptage') : '', m.origine, m.prix > 0 ? `${eur(m.prix)} le ${uniteTxt(a, 1)}` : '', m.notes].filter(Boolean).join(' · ');
     return `<button type="button" class="row" data-act="edit-mvt" data-id="${esc(m.id)}"><span class="lead ${m.sens === 'in' ? 'in' : 'out'}">${ic(m.sens === 'in' ? 'plus' : 'minus')}</span><div class="row-main"><div class="row-t">${m.sens === 'in' ? 'Entrée' : 'Sortie'} · ${esc(qteTxt(a, Number(m.qte) || 0))}</div><div class="row-s">${esc(s)}</div></div></button>`;
   }).join('');
   const html = hero
     + section('Rythme', `<p class="note">${rythme}</p>${a.seuil != null && a.seuil !== '' ? `<p class="note">Alerte quand il reste ${esc(qteTxt(a, Number(a.seuil)))} ou moins.</p>` : ''}`,
       ro ? '' : `<button type="button" class="link" data-act="edit-article" data-id="${esc(a.id)}">${ic('edit', 'sm')}Modifier</button>`)
     + section('Mouvements', rows ? `<div class="list">${rows}</div>` : '<p class="note">Aucun mouvement.</p>', ro ? '' : `<button type="button" class="link" data-act="stock-compter" data-id="${esc(a.id)}">${ic('check', 'sm')}Recompter</button>`);
-  return { title: a.nom, eyebrow: 'Stock', back: true, html, fab: ro ? null : () => formMvt(null, { article: a.id, sens: 'in' }), fabLabel: 'Entrée' };
+  return { title: tv(a.nom), eyebrow: 'Stock', back: true, html, fab: ro ? null : () => formMvt(null, { article: a.id, sens: 'in' }), fabLabel: 'Entrée' };
 };
 
 /* Ouvrir un sac : une sortie d'une unité, tout de suite, avec « Annuler » */
@@ -117,11 +117,11 @@ ACT['stock-out'] = d => {
   const a = get('stocks', d.id);
   if (!a) return;
   const e = etatStock(a);
-  if (e.n < 1) { toast(`Plus de ${uniteTxt(a, 1)} de ${a.nom.toLowerCase()} en stock : note d'abord la livraison.`); formMvt(null, { article: a.id, sens: 'in' }); return; }
+  if (e.n < 1) { toast(`Plus de ${uniteTxt(a, 1)} de ${enBas(tv(a.nom))} en stock : note d'abord la livraison.`); formMvt(null, { article: a.id, sens: 'in' }); return; }
   const m = put('stocks', { kind: 'mvt', article: a.id, date: todayISO(), sens: 'out', qte: 1 });
   render();
   $$(`.stock-row[data-key="st-${CSS.escape(a.id)}"] .big`).forEach(el => fxOnce(el, 'fx-pop', 450));
-  toast(`${a.nom} : 1 ${uniteTxt(a, 1)} ouvert · reste ${qteTxt(a, e.n - 1)}`, { undo: () => del('stocks', m.id) });
+  toast(`${tv(a.nom)} : 1 ${uniteTxt(a, 1)} ouvert · reste ${qteTxt(a, e.n - 1)}`, { undo: () => del('stocks', m.id) });
 };
 ACT['stock-in'] = d => formMvt(null, { article: d.id, sens: 'in' });
 ACT['edit-mvt'] = d => formMvt(d.id);
@@ -147,17 +147,17 @@ function formArticle(id, pre = null) {
   const x = ex ? clone(ex) : Object.assign({ kind: 'article', nom: '', cat: 'aliment', unite: 'sac', contenance: null, cu: 'kg', aliment: '', seuil: null }, pre || {});
   const rat = alimentsDesRations();
   if (!ex && pre && pre.cat === 'aliment') { const m = rat.find(r => memeAliment(r, pre.nom)); x.aliment = m || ''; }
-  const ratOpts = [{ v: '', l: 'Aucune' }, ...rat.map(r => ({ v: r, l: r }))];
-  if (x.aliment && !rat.some(r => memeAliment(r, x.aliment))) ratOpts.push({ v: x.aliment, l: x.aliment });
+  const ratOpts = [{ v: '', l: 'Aucune' }, ...rat.map(r => ({ v: r, l: tv(r) }))];
+  if (x.aliment && !rat.some(r => memeAliment(r, x.aliment))) ratOpts.push({ v: x.aliment, l: tv(x.aliment) });
   const body = `
     ${fld('Nom', inp('f_anom', x.nom, `list="dl-alim" maxlength="40" placeholder="Granulés, copeaux, CMV…" autocomplete="off"`))}
     ${grp('Catégorie', chips('acat', STOCK_CATS.map(c => ({ v: c.id, l: c.l })), [x.cat]))}
-    ${grp('Conditionnement', chips('aun', CONDITIONNEMENTS.map(u => ({ v: u, l: u })), [x.unite]))}
-    <div class="grid2">${fld('Contenance', inp('f_acont', x.contenance != null ? String(x.contenance).replace('.', ',') : '', numAttr + ' placeholder="ex. 25"'))}${grp('En', chips('acu', [{ v: 'kg', l: 'kg' }, { v: 'L', l: 'litres' }], x.cu ? [x.cu] : [], { optional: true }))}</div>
+    ${grp('Conditionnement', chips('aun', CONDITIONNEMENTS.map(u => ({ v: u, l: mot(u, 1) })), [x.unite]))}
+    <div class="grid2">${fld('Contenance', inp('f_acont', x.contenance != null ? decTxt(x.contenance) : '', numAttr + ' placeholder="ex. 25"'))}${grp('En', chips('acu', [{ v: 'kg', l: 'kg' }, { v: 'L', l: $t('litres') }], x.cu ? [x.cu] : [], { optional: true }))}</div>
     <div id="w_arat"${x.cat === 'aliment' ? '' : ' hidden'}>${grp('Aliment des rations', chips('arat', ratOpts, [x.aliment || '']), rat.length ? 'Les rations qui le contiennent (en kg, g ou litres) donnent le rythme du stock.' : "Aucune ration n'a encore d'aliment autre que le foin : note-les dans la fiche des chevaux, onglet Ration.")}</div>
     ${fld("Prévenir quand il en reste", inp('f_aseuil', x.seuil != null ? x.seuil : '', 'inputmode="numeric" autocomplete="off" placeholder="ex. 2"'), "Facultatif. L'accueil prévient aussi quand le stock ne tient plus deux semaines.")}
     ${ex ? '' : fld("Combien en as-tu aujourd'hui ?", inp('f_ainit', '', numAttr + ' placeholder="0"'), 'Le stock de départ, compté maintenant.')}
-    ${dlist('dl-alim', [...new Set([...rat, ...ALIMENTS.filter(a => !/foin/i.test(a)), 'Copeaux', 'Paille', 'Litière de chanvre', 'Granulés de bois'])])}`;
+    ${dlist('dl-alim', [...new Set([...rat, ...ALIMENTS.filter(a => !/foin/i.test(a)).map(tv), 'Copeaux', 'Paille', 'Litière de chanvre', 'Granulés de bois'])])}`;
   openSheet(ex ? ex.nom : 'Nouvel article', body, {
     onMount: f => f.addEventListener('chipchange', e => {
       if (e.detail.name === 'acat') $('#w_arat').hidden = chipVal(f, 'acat') !== 'aliment';
@@ -201,17 +201,17 @@ function formMvt(id, pre = {}) {
   if (!as.length) { formArticle(null); return; }
   const origines = [...new Set(list('stocks').filter(x => x.kind === 'mvt' && x.origine).map(x => x.origine))];
   const body = `
-    ${pre.article || ex ? '' : grp('Article', chips('mart', articles().map(a => ({ v: a.id, l: a.nom })), [m.article]))}
+    ${pre.article || ex ? '' : grp('Article', chips('mart', articles().map(a => ({ v: a.id, l: tv(a.nom) })), [m.article]))}
     ${grp('Mouvement', chips('msens', [{ v: 'in', l: 'Entrée : livraison, achat' }, { v: 'out', l: 'Sortie : ouvert, donné, perdu' }], [m.sens]))}
-    <div class="grid2">${fld('Quantité', inp('f_mq', String(m.qte).replace('.', ','), numAttr))}${fld('Date', inp('f_md', m.date, 'type="date"'))}</div>
+    <div class="grid2">${fld('Quantité', inp('f_mq', decTxt(m.qte), numAttr))}${fld('Date', inp('f_md', m.date, 'type="date"'))}</div>
     <div id="w_min" style="display:flex;flex-direction:column;gap:16px"${m.sens === 'in' ? '' : ' hidden'}>
-      ${fld(`Prix ${a0 ? 'par ' + esc(uniteTxt(a0, 1)) : 'unitaire'} (€)`, inp('f_mprix', m.prix != null ? String(m.prix).replace('.', ',') : '', numAttr + ' placeholder="Facultatif"'))}
+      ${fld(a0 ? `Prix par ${esc(uniteTxt(a0, 1))} (${signe()})` : `Prix unitaire (${signe()})`, inp('f_mprix', m.prix != null ? decTxt(m.prix) : '', numAttr + ' placeholder="Facultatif"'))}
       ${payeField(m.payePar, 'f_mprix', Number(m.prix) || 0)}
       ${fld('Fournisseur', inp('f_morig', m.origine, 'list="dl-morig" maxlength="60" autocomplete="off" placeholder="Coopérative, sellerie…"'))}
     </div>
     ${fld('Note', inp('f_mnote', m.notes, 'maxlength="120"'))}
     ${dlist('dl-morig', origines)}`;
-  openSheet(ex ? `Mouvement · ${a0 ? a0.nom : 'stock'}` : a0 && pre.article ? `${a0.nom} · ${m.sens === 'in' ? 'entrée' : 'sortie'}` : 'Mouvement de stock', body, {
+  openSheet(ex ? `Mouvement · ${a0 ? a0.nom : $t('stock')}` : a0 && pre.article ? `${tv(a0.nom)} · ${m.sens === 'in' ? 'entrée' : $t('sortie')}` : 'Mouvement de stock', body, {
     onMount: f => f.addEventListener('chipchange', e => { if (e.detail.name === 'msens') $('#w_min').hidden = chipVal(f, 'msens') !== 'in'; }),
     onSubmit: f => {
       const aid = pre.article || ex ? m.article : chipVal(f, 'mart'), a = get('stocks', aid);
@@ -228,7 +228,7 @@ function formMvt(id, pre = {}) {
       const rawP = sens === 'in' ? val('f_mprix') : '', prix = parseNum(rawP);
       if (rawP && !(prix >= 0)) return 'Le prix doit être un nombre, par exemple 18,50.';
       const saved = put('stocks', Object.assign(m, { article: aid, sens, qte: q, date, prix: rawP ? prix : null, payePar: rawP ? lirePaye(prix * q) : null, origine: sens === 'in' ? val('f_morig') : '', notes: val('f_mnote') }));
-      toast(ex ? 'Mouvement enregistré' : `${a.nom} : ${sens === 'in' ? '+' : '−'}${qteTxt(a, q)}`, ex ? {} : { undo: () => del('stocks', saved.id) });
+      toast(ex ? 'Mouvement enregistré' : `${tv(a.nom)} : ${sens === 'in' ? '+' : '−'}${qteTxt(a, q)}`, ex ? {} : { undo: () => del('stocks', saved.id) });
     },
     onDelete: ex ? () => { const prev = clone(ex); del('stocks', ex.id); toast('Mouvement supprimé', { undo: () => put('stocks', prev) }); } : null
   });
@@ -240,7 +240,7 @@ ACT['stock-compter'] = d => {
   const a = get('stocks', d.id);
   if (!a) return;
   const n = etatStock(a).n;
-  openSheet(`Recompter · ${a.nom}`, `<p class="note">Le carnet en compte ${esc(qteTxt(a, n))}. Combien y en a-t-il vraiment ?</p>${fld('Stock réel', inp('f_cpt', String(n).replace('.', ','), numAttr))}`, {
+  openSheet(`Recompter · ${tv(a.nom)}`, `<p class="note">Le carnet en compte ${esc(qteTxt(a, n))}. Combien y en a-t-il vraiment ?</p>${fld('Stock réel', inp('f_cpt', decTxt(n), numAttr))}`, {
     submit: 'Corriger le stock', focus: '#f_cpt',
     onSubmit: () => {
       const v = parseNum(val('f_cpt'));
@@ -259,7 +259,7 @@ function alertesStocks(out) {
   articles().forEach(a => {
     const e = etatStock(a);
     if (!e.sev) return;
-    const t = e.n <= 0 ? `${a.nom} : plus de stock` : e.jours != null && e.jours < STOCK_JOURS ? `${a.nom} : environ ${nJ(Math.floor(e.jours))} de stock` : `${a.nom} : ${qteTxt(a, e.n)} en stock`;
+    const t = e.n <= 0 ? `${tv(a.nom)} : plus de stock` : e.jours != null && e.jours < STOCK_JOURS ? `${tv(a.nom)} : environ ${nJ(Math.floor(e.jours))} de stock` : `${tv(a.nom)} : ${qteTxt(a, e.n)} en stock`;
     const s = e.n <= 0 ? (e.rythme ? 'À commander' : 'Note la prochaine livraison') : e.bas ? `Seuil d'alerte : ${qteTxt(a, Number(a.seuil))}` : `Il reste ${qteTxt(a, e.n)}`;
     out.push({ sev: e.sev, icon: stockCat(a.cat).icon, t, s, act: `data-act="open-stock" data-id="${esc(a.id)}"`, ord: e.jours != null ? e.jours - STOCK_JOURS : 0 });
   });
